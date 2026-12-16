@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="km">
+
+<head>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="manifest" href="manifest.json">
+<script>window.GAS_API_URL = "https://script.google.com/macros/s/AKfycbzJJwppbGAupCEeg-hLzk5dQg1Eb-S8H044jVgL_AxDe5afOSGZeL_DInd7Ef4IAC8/exec";</script>
+<script src="gas-bridge.js"></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ប្រព័ន្ធឆែកវត្តមានសិស្ស (Classroom Attendance)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&amp;display=swap"
+    rel="stylesheet">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Don Bosco SMS">
+  <meta name="theme-color" content="#1e3a8a">
+  <script>
+    window.INITIAL_SSO_TOKEN = '\x22\x22';
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Kantumruy Pro', system-ui, -apple-system, sans-serif;
+    }
+
+    html,
+    body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding-bottom: 92px;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: 14px 16px;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, .15);
+    }
+
+    .topbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 760px;
+      margin: 0 auto;
+      gap: 8px;
+    }
+
+    .title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      opacity: .88;
+      margin-top: 2px;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, .18);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, .3);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 14px auto;
+      padding: 0 12px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, .08);
+      margin-bottom: 12px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .login-card {
+      max-width: 420px;
+      margin: 36px auto;
+      padding: 24px 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+
+    select,
+    input[type="password"],
+    input[type="date"],
+    input[type="text"] {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      -webkit-appearance: none;
+      appearance: none;
+      padding: 11px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 15px;
+      background: #fff;
+      color: #0f172a;
+      outline: none;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .15);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .sess-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .sess-btn {
+      padding: 10px 6px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #334155;
+    }
+
+    .sess-btn.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+
+    .btn-refresh {
+      background: #e2e8f0;
+      color: #1e293b;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .sum-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+
+    .sum-num {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .sum-lbl {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .c-green {
+      color: #16a34a;
+    }
+
+    .c-amber {
+      color: #d97706;
+    }
+
+    .c-red {
+      color: #dc2626;
+    }
+
+    .c-blue {
+      color: #2563eb;
+    }
+
+    .cal-banner {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .stu-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      border: 1.5px solid #e2e8f0;
+      transition: border-color .15s, background .15s;
+    }
+
+    .stu-card.skip-warn {
+      border-color: #ef4444;
+      background: #fef2f2;
+    }
+
+    .stu-card.perm-missing {
+      border-color: #f59e0b;
+      background: #fffbeb;
+    }
+
+    .stu-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .stu-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .stu-meta {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .pill-ok {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .pill-late {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .pill-none {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .pill-saved {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .status-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .st-btn {
+      padding: 11px 4px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #334155;
+    }
+
+    .st-btn.active-ok {
+      background: #16a34a;
+      color: #fff;
+      border-color: #16a34a;
+    }
+
+    .st-btn.active-L {
+      background: #f59e0b;
+      color: #fff;
+      border-color: #f59e0b;
+    }
+
+    .st-btn.active-A {
+      background: #dc2626;
+      color: #fff;
+      border-color: #dc2626;
+    }
+
+    .st-btn.active-P {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+
+    .skip-alert {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #b91c1c;
+      font-weight: 600;
+      background: #fee2e2;
+      padding: 7px 10px;
+      border-radius: 8px;
+    }
+
+    .reason-box {
+      margin-top: 8px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .chip {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .save-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #cbd5e1;
+      padding: 10px 14px;
+      z-index: 25;
+      box-shadow: 0 -2px 10px rgba(15, 23, 42, .08);
+    }
+
+    .save-inner {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .btn-save {
+      width: 100%;
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-save:disabled {
+      opacity: .6;
+    }
+
+    .err-text {
+      color: #dc2626;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    .toast {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 50;
+      max-width: 92%;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+      display: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: #64748b;
+      font-size: 14px;
+    }
+
+    @media (max-width: 520px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: end;
+      margin-bottom: 10px;
+    }
+
+    .btn-add {
+      background: #0f766e;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .gen-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #e0e7ff;
+      color: #1e3a8a;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      margin: 14px 0 8px;
+      border-left: 4px solid #2563eb;
+    }
+
+    .btn-manage {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .55);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-card {
+            background: #fff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .25);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      font-size: 16px;
+      color: #1e3a8a;
+    }
+
+    .btn-close {
+      background: #f1f5f9;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 15px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .modal-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      padding: 9px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      background: #f8fafc;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #475569;
+    }
+
+    .tab-btn.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+
+    .pick-list {
+      max-height: 290px;
+      overflow-y: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      margin-top: 8px;
+    }
+
+    .pick-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .pick-item:last-child {
+      border-bottom: none;
+    }
+
+    .pick-item.picked {
+      background: #eff6ff;
+    }
+
+    .pick-chk {
+      width: 18px;
+      height: 18px;
+      accent-color: #2563eb;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .batch-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+
+    .btn-batch {
+      width: 100%;
+      margin-top: 10px;
+      background: #0f766e;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-batch:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .act-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .act-btn {
+      padding: 10px 8px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #334155;
+    }
+
+    .act-btn.sel {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .act-btn.sel-danger {
+      border-color: #dc2626;
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+
+    .sso-nav {
+      position: sticky;
+      top: 0;
+      z-index: 65;
+      min-height: 44px;
+      background: #0b1530;
+      padding: 7px 14px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      align-items: center;
+      border-bottom: 2px solid #2563eb;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, .35);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .sso-nav-lbl {
+      color: #93c5fd;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      padding-right: 4px;
+    }
+
+    .sso-link {
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, .09);
+      border: 1px solid rgba(255, 255, 255, .14);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 99px;
+      white-space: nowrap;
+      transition: background .15s, color .15s;
+      flex-shrink: 0;
+    }
+
+    .sso-link:hover {
+      background: rgba(255, 255, 255, .2);
+      color: #fff;
+    }
+
+    .sso-link.active {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, .4);
+    }
+
+    .sso-user-chip {
+      margin-left: auto;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      white-space: nowrap;
+      padding-left: 10px;
+      flex-shrink: 0;
+    }
+
+    .sso-out-mini {
+      background: rgba(239, 68, 68, .22);
+      color: #fecaca;
+      border: 1px solid rgba(248, 113, 113, .35);
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sso-out-mini:hover {
+      background: #dc2626;
+      color: #fff;
+    }
+
+    .sso-gate-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff !important;
+      text-decoration: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, .28);
+    }
+
+    .sso-gate-btn:hover {
+      opacity: .94;
+    }
+
+    @media (max-width: 640px) {
+      .sso-nav-lbl {
+        display: none;
+      }
+    }
+
+    .login-modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin: 10px 0 12px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .lm-btn {
+      border: none;
+      background: transparent;
+      padding: 8px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+    }
+
+    .lm-btn.active {
+      background: #1e3a8a;
+      color: #fff;
+    }
+
+    .pin-input {
+      width: 100%;
+      font-size: 24px;
+      letter-spacing: 8px;
+      text-align: center;
+      padding: 12px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      margin: 4px 0 12px;
+    }
+
+    .pin-input:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+
+    .portal-back-link {
+      display: inline-block;
+      margin-top: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #1e3a8a;
+      text-decoration: none;
+    }
+
+    .portal-back-link:hover {
+      text-decoration: underline;
+    }
+
+    .btn-reload {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 9px 14px;
+      background: #0f766e;
+      color: #fff !important;
+      text-decoration: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+
+    .multi-p-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1d4ed8;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .multi-p-box {
+      margin-top: 8px;
+      padding: 10px 12px;
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .multi-p-dates {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .multi-p-dates label {
+      font-size: 11px;
+      margin-bottom: 3px;
+      color: #1e3a8a;
+    }
+
+    .multi-p-dates input,
+    .multi-p-box select {
+      padding: 7px 9px;
+      font-size: 13px;
+      border-radius: 8px;
+      border: 1px solid #93c5fd;
+      background: #fff;
+    }
+
+    .btn-perm-save {
+      width: 100%;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-perm-save:disabled {
+      opacity: .6;
+    }
+
+    .leave-banner {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7);
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+      border-radius: 12px;
+      padding: 11px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(245, 158, 11, .16);
+    }
+    .leave-banner b { font-size: 13.5px; }
+    .leave-open-btn {
+      background: #d97706;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .lr-card {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+    .lr-badge-stu {
+      display: inline-block;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #f59e0b;
+      border-radius: 99px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .lr-badge-par {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1d4ed8;
+      border: 1px solid #93c5fd;
+      border-radius: 99px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .lr-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .btn-approve {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-reject {
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <nav id="ssoNav" class="sso-nav hidden"></nav>
+  <div class="topbar">
+    <div class="topbar-row">
+      <div>
+        <div class="title">📋 ឆែកវត្តមានសិស្សក្នុងថ្នាក់</div>
+        <div class="subtitle" id="topSub">Don Bosco Attendance Verification</div>
+      </div>
+      <button id="btnLogout" class="btn-ghost hidden" onclick="logout()">ចាកចេញ</button>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+  <div id="loginView" class="container">
+    <div class="card login-card" style="text-align:center">
+      <div id="ssoLoading" class="hidden">
+        <div style="font-size:40px;margin-bottom:8px">⏳</div>
+        <h3 style="margin:0 0 6px;color:#1e3a8a">កំពុងចូលប្រព័ន្ធដោយស្វ័យប្រវត្តិ...</h3>
+        <div style="font-size:13px;color:#64748b">Don Bosco Single Sign-On</div>
+      </div>
+      <div id="ssoLoginBox">
+        <img src="logo.png" alt="Don Bosco Logo" style="width:72px;height:72px;border-radius:50%;object-fit:cover;background:#fff;padding:3px;border:2px solid #dbeafe;box-shadow:0 4px 12px rgba(30,58,138,.16);margin-bottom:8px">
+        <h3 style="margin:0 0 4px;color:#1e3a8a">ចូលប្រព័ន្ធ ឆែកវត្តមានសិស្ស</h3>
+        <div style="font-size:12.5px;color:#64748b;margin-bottom:10px">ប្រើលេខ PIN ឬ Username + Password រួមតែ ១ (Smart SSO)</div>
+        <div class="login-modes">
+          <button type="button" class="lm-btn active" id="lmPin" onclick="setLoginMode('pin')">🔢 លេខ PIN តែ ១</button>
+          <button type="button" class="lm-btn" id="lmUser" onclick="setLoginMode('user')">👤 Username + Pass</button>
+        </div>
+        <div id="boxPin">
+          <input id="loginPin" class="pin-input" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="••••••" onkeydown="if(event.key==='Enter') doLogin()">
+        </div>
+        <div id="boxUser" class="hidden" style="text-align:left">
+          <div class="field"><label for="loginUser">Username</label><input id="loginUser" type="text" autocomplete="username" placeholder="បញ្ចូល Username..." onkeydown="if(event.key==='Enter') doLogin()">
+          </div>
+          <div class="field"><label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="ពាក្យសម្ងាត់..." onkeydown="if(event.key==='Enter') doLogin()">
+          </div>
+        
+                </div>
+        <label style="display:flex;align-items:flex-start;gap:8px;text-align:left;margin:10px 0 12px;padding:9px 11px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;cursor:pointer;font-size:12.5px;color:#334155">
+        <input id="chkRemember" type="checkbox" checked style="width:17px;height:17px;margin-top:2px;accent-color:#1e3a8a;flex-shrink:0;cursor:pointer">
+        <span><b style="color:#1e3a8a">ចងចាំឧបករណ៍នេះ</b> <span style="color:#64748b">(គ្រូ ៣០ ថ្ងៃ • Admin/Director ៧ ថ្ងៃ)</span><br><span style="font-size:11.5px;color:#64748b">ធីកលើទូរស័ព្ទ/កុំព្យូទ័រផ្ទាល់ខ្លួន • ដកធីកលើកុំព្យូទ័រប្រើរួម</span></span>
+      </label>
+      <button id="btnLogin" class="btn-primary" onclick="doLogin()">🔐 ចូលប្រព័ន្ធ (Login)</button>
+        <div id="loginErr" class="err-text"></div>
+        <div id="loginReloadWrap" class="hidden" style="margin-top:6px"><a class="btn-reload"
+            href="./attend.html"
+            target="_top">🔄 ផ្ទុកទំព័រឡើងវិញ (Reload)</a></div>
+        <a class="portal-back-link"
+          href="./index.html"
+          target="_top">🏫 ឬត្រឡប់ទៅ School Portal</a>
+      </div>
+    </div>
+  </div>
+  <div id="appView" class="container hidden">
+    <div class="card">
+      <div id="adminGroupWrap" class="field hidden">
+        <label id="adminGroupLbl">មើលក្រុម (Admin)</label>
+        <select id="adminGroupSel" onchange="onGroupSelChange()">
+<option value="ALL">ទាំងអស់ (All Groups)</option>
+<option value="A">ក្រុម A</option>
+<option value="B">ក្រុម B</option>
+<option value="C">ក្រុម C</option>
+</select>
+      </div>
+      <div class="filter-row">
+        <div>
+          <label>🎓 ជំនាន់ (Generation)</label>
+          <select id="genFilterSel" onchange="loadAttendance()">
+<option value="ALL">ទាំងអស់ (All Generations)</option>
+</select>
+        </div>
+        <button class="btn-add" onclick="openAddModal()">➕ បន្ថែមសិស្ស</button>
+      </div>
+      <div class="controls">
+        <div>
+          <label>📅 កាលបរិច្ឆេទ</label>
+          <input id="attDate" type="date" onchange="loadAttendance()">
+        </div>
+        <div>
+          <label>⏰ វេនសិក្សា</label>
+          <div class="sess-tabs">
+            <button id="sessAM" class="sess-btn active" onclick="setSession('AM')">🌅 ព្រឹក (AM)</button>
+            <button id="sessPM" class="sess-btn" onclick="setSession('PM')">🌇 រសៀល (PM)</button>
+          </div>
+        </div>
+        <button class="btn-refresh" onclick="loadAttendance()">🔄 ទាញថ្មី</button>
+      </div>
+      <div class="summary-grid">
+        <div class="sum-box">
+          <div id="sumOk" class="sum-num c-green">0</div>
+          <div class="sum-lbl">✓ វត្តមាន</div>
+        </div>
+        <div class="sum-box">
+          <div id="sumL" class="sum-num c-amber">0</div>
+          <div class="sum-lbl">L យឺត</div>
+        </div>
+        <div class="sum-box">
+          <div id="sumA" class="sum-num c-red">0</div>
+          <div class="sum-lbl">A អវត្តមាន</div>
+        </div>
+        <div class="sum-box">
+          <div id="sumP" class="sum-num c-blue">0</div>
+          <div class="sum-lbl">P ច្បាប់</div>
+        </div>
+        <div class="sum-box">
+          <div id="sumSkip" class="sum-num c-red">0</div>
+          <div class="sum-lbl">🚨 គេចថ្នាក់</div>
+        </div>
+      </div>
+    </div>
+    <div id="leaveBanner" class="leave-banner hidden" onclick="openLeaveModal()">
+      <div><b id="leaveBannerTitle">📩 សំណើសុំច្បាប់អនឡាញរង់ចាំអនុម័ត</b><div style="font-size:11.5px;margin-top:2px">ចុចដើម្បីពិនិត្យ អនុម័ត និងកត់ (P) ដោយស្វ័យប្រវត្តិ</div></div>
+      <button type="button" class="leave-open-btn">ពិនិត្យឥឡូវ →</button>
+    </div>
+    <div id="calBanner" class="cal-banner hidden"></div>
+    <div id="studentList"></div>
+  </div>
+  <div id="saveBar" class="save-bar hidden">
+    <div class="save-inner">
+      <button id="btnSave" class="btn-save" onclick="saveAll()">💾 រក្សាទុកវត្តមាន (Save Attendance)</button>
+    </div>
+  </div>
+  <div id="addModal" class="modal-bg hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>➕ បន្ថែមសិស្សចូលក្រុម</h3>
+        <button class="btn-close" onclick="closeModals()">✕</button>
+      </div>
+      <div id="addTargetGroupWrap" class="field hidden">
+        <label>ក្រុមគោលដៅ (Target Group)</label>
+        <select id="addTargetGroupSel" onchange="refreshAssignableStudents()"><option value="A">ក្រុម A</option><option value="B">ក្រុម B</option><option value="C">ក្រុម C</option></select>
+      </div>
+      <div id="addExistPane">
+        <div
+          style="font-size:12px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;margin-bottom:8px">
+          💡 សិស្សថ្មីត្រូវបង្កើតតាមម៉ូឌុល <b>👤 ប្រវត្តិសិស្ស</b> រួចចុច <b>🔄 Sync</b> ខាងក្រោម ដើម្បីទាញចូលក្រុម។
+        </div>
+        <button id="btnSyncDb" class="btn-refresh" style="width:100%;margin-bottom:8px;" onclick="syncFromMasterNow()">🔄 Sync សិស្សថ្មីៗពី Master DB (Database)</button>
+        <input id="searchExist" type="text" placeholder="🔍 ស្វែងរកតាមឈ្មោះ ឬ Student ID..." oninput="renderExistingList()">
+        <select id="existQuickFilter" onchange="renderExistingList()" style="margin-top:6px;"><option value="ALL">👥 សិស្ស Active ទាំងអស់</option><option value="NO_GROUP">🆕 តែសិស្សមិនទាន់មានក្រុម</option></select>
+        <div id="batchPickBar" class="batch-bar">
+          <label style="display:inline-flex;align-items:center;gap:7px;margin:0;cursor:pointer;"><input type="checkbox" id="chkSelectAllExist" class="pick-chk" onchange="toggleSelectAllVisible(this.checked)"> ជ្រើសទាំងអស់ (<span id="visibleExistCount">0</span>)</label><span>បានជ្រើស៖ <b id="selExistCount">0</b> នាក់</span>
+        </div>
+        <div id="existList" class="pick-list">
+          <div class="empty">កំពុងទាញបញ្ជីសិស្ស...</div>
+        </div>
+        <button id="btnBatchAssign" class="btn-batch" onclick="assignSelectedBatch()" disabled>➕ បន្ថែមសិស្សដែលបានជ្រើស (0 នាក់)</button>
+      </div>
+    </div>
+  </div>
+  <div id="manageModal" class="modal-bg hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>⚙️ គ្រប់គ្រង / ដកសិស្ស</h3>
+        <button class="btn-close" onclick="closeModals()">✕</button>
+      </div>
+      <div id="manageStuLabel" style="font-weight:700;margin-bottom:10px;color:#0f172a;font-size:14px;"></div>
+      <div class="act-grid">
+        <button id="actMOVE" class="act-btn sel" onclick="pickManageAction('MOVE')">🔄 ប្តូរក្រុម / ជំនាន់</button>
+        <button id="actINACTIVE" class="act-btn" onclick="pickManageAction('INACTIVE')">🚫 ឈប់រៀន (Inactive)</button>
+        <button id="actGRADUATED" class="act-btn" onclick="pickManageAction('GRADUATED')">🎓 បញ្ចប់ការសិក្សា</button>
+        <button id="actUNASSIGN" class="act-btn" onclick="pickManageAction('UNASSIGN')">📤 ដកចេញពីក្រុម</button>
+      </div>
+      <div id="moveFields" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+        <div>
+          <label>ក្រុមថ្មី</label><select id="moveNewGroup"><option value="A">ក្រុម A</option><option value="B">ក្រុម B</option><option value="C">ក្រុម C</option></select>
+        </div>
+        <div><label>ជំនាន់ (បើប្តូរ)</label><input id="moveNewGen" type="text" inputmode="numeric" placeholder="ឧ. 11">
+        </div>
+      </div>
+      <div class="field"><label>មូលហេតុ / កំណត់ចំណាំ</label><input id="manageReason" type="text" placeholder="ឧ. ប្តូរជំនាញ, ឈប់រៀនដោយសារ...">
+      </div>
+      <button id="btnConfirmManage" class="btn-primary" onclick="submitManageStudent()">✅ បញ្ជាក់ការកែប្រែ</button>
+    </div>
+  </div>
+  <div id="leaveModal" class="modal-bg hidden">
+    <div class="modal-card" style="max-width:540px">
+      <div class="modal-head">
+        <h3>📩 សំណើសុំច្បាប់អនឡាញ (រង់ចាំអនុម័ត)</h3>
+        <button class="btn-close" onclick="closeModals()">✕</button>
+      </div>
+      <div style="font-size:12px;color:#475569;margin-bottom:10px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:7px 10px">
+        💡 ពេលចុច <b>«✅ អនុម័ត &amp; កត់ (P)»</b> ប្រព័ន្ធនឹងកត់ <b>P</b> ចូលតារាងវត្តមានដោយស្វ័យប្រវត្តិ (លើកលែងថ្ងៃឈប់) និងផ្ញើ Telegram បញ្ជាក់ជូនអាណាព្យាបាលភ្លាមៗ!
+      </div>
+      <div id="leaveModalList"><div class="empty">កំពុងទាញសំណើសុំច្បាប់...</div></div>
+    </div>
+  </div>
+  <script>
+    const PORTAL_GATE_URL = "./index.html";
+const SELF_APP_URL = "./attend.html";
+let authState = { groupCode: "", pin: "", user: null };
+let currentSession = "AM";
+let studentRows = [];
+let LOGIN_MODE = "pin";
+
+function khNowInfo() {
+  var d = new Date(Date.now() + 7 * 3600 * 1000);
+  var todayStr = d.toISOString().slice(0, 10);
+  var mins = d.getUTCHours() * 60 + d.getUTCMinutes();
+  return { todayStr: todayStr, session: mins < 690 ? "AM" : "PM" };
+}
+function isNetErrMsg(msg) {
+  return /HTTP 0|NetworkError|Connection failure|Failed to fetch|TIMEOUT|timed out|ScriptError/i.test(String(msg || ""));
+}
+function gasCallWithRetry(invoker, onOk, onFail, opts) {
+  opts = opts || {};
+  var maxRetries = opts.retries != null ? opts.retries : 2;
+  var timeoutMs = opts.timeoutMs || 18000;
+  var attempt = 0;
+  function runOne() {
+    attempt++;
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      handleErr({ message: "TIMEOUT: ការតភ្ជាប់អ៊ីនធឺណិតយឺតពេក" });
+    }, timeoutMs);
+    function handleErr(e) {
+      var msg = (e && e.message) ? e.message : String(e || "NetworkError");
+      if (attempt <= maxRetries && isNetErrMsg(msg)) {
+        if (opts.onRetry) opts.onRetry(attempt, maxRetries);
+        setTimeout(runOne, 900);
+        return;
+      }
+      onFail({ message: msg, isNet: isNetErrMsg(msg) });
+    }
+    try {
+      invoker(
+        function (res) { if (settled) return; settled = true; clearTimeout(timer); onOk(res); },
+        function (e)   { if (settled) return; settled = true; clearTimeout(timer); handleErr(e); }
+      );
+    } catch (ex) {
+      if (!settled) { settled = true; clearTimeout(timer); handleErr(ex); }
+    }
+  }
+  runOne();
+}
+function setLoginMode(m) {
+  LOGIN_MODE = m;
+  document.getElementById("lmPin").classList.toggle("active", m === "pin");
+  document.getElementById("lmUser").classList.toggle("active", m === "user");
+  document.getElementById("boxPin").classList.toggle("hidden", m !== "pin");
+  document.getElementById("boxUser").classList.toggle("hidden", m !== "user");
+  document.getElementById("loginErr").textContent = "";
+  var rw = document.getElementById("loginReloadWrap"); if (rw) rw.classList.add("hidden");
+}
+function showLoginForm(msg) {
+  var ld = document.getElementById("ssoLoading"); if (ld) ld.classList.add("hidden");
+  var bx = document.getElementById("ssoLoginBox"); if (bx) bx.classList.remove("hidden");
+  var lv = document.getElementById("loginView"); if (lv) lv.classList.remove("hidden");
+  var av = document.getElementById("appView"); if (av) av.classList.add("hidden");
+  var sb = document.getElementById("saveBar"); if (sb) sb.classList.add("hidden");
+  var bo = document.getElementById("btnLogout"); if (bo) bo.classList.add("hidden");
+  var sn = document.getElementById("ssoNav"); if (sn) sn.classList.add("hidden");
+  var er = document.getElementById("loginErr"); if (er) er.textContent = msg || "";
+  var rw = document.getElementById("loginReloadWrap"); if (rw) rw.classList.add("hidden");
+}
+function ssoSaveToken(tk, remember) {
+  if (!tk || String(tk).indexOf("tk_") !== 0) return;
+  try { sessionStorage.setItem("db_sso_token", tk); } catch (e) {}
+  try {
+    if (remember) localStorage.setItem("db_sso_token", tk);
+    else localStorage.removeItem("db_sso_token");
+  } catch (e) {}
+}
+function ssoClearToken() {
+  try { sessionStorage.removeItem("db_sso_token"); } catch (e) {}
+  try { localStorage.removeItem("db_sso_token"); } catch (e) {}
+}
+function ssoReadStoredToken() {
+  var tk = (window.INITIAL_SSO_TOKEN || "").trim();
+  if (tk && tk.indexOf("tk_") === 0) return tk;
+  try { tk = (sessionStorage.getItem("db_sso_token") || "").trim(); } catch (e) { tk = ""; }
+  if (tk && tk.indexOf("tk_") === 0) return tk;
+  try { tk = (localStorage.getItem("db_sso_token") || "").trim(); } catch (e) { tk = ""; }
+  return (tk && tk.indexOf("tk_") === 0) ? tk : "";
+}
+function ssoCleanUrl() {
+  try {
+    if (typeof google !== "undefined" && google.script && google.script.history && google.script.history.replace) {
+      google.script.history.replace(null, {}, "");
+    }
+  } catch (e) {}
+}
+window.onload = function () {
+  var nowInfo = khNowInfo();
+  var dtEl = document.getElementById("attDate");
+  if (dtEl && !dtEl.value) dtEl.value = nowInfo.todayStr;
+  currentSession = nowInfo.session;
+  updateSessionUI();
+  var tk = ssoReadStoredToken();
+  if (tk) {
+    ssoCleanUrl();
+    runTeacherSsoLogin({ token: tk }, true);
+  } else {
+    showLoginForm("");
+  }
+};
+function showToast(msg, ms) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.style.display = "none"; }, ms || 3500);
+}
+function showErr(err) {
+  var msg = err && err.message ? err.message : String(err || "");
+  if (isNetErrMsg(msg)) {
+    showToast("⚠️ ការតភ្ជាប់អ៊ីនធឺណិតមានបញ្ហា (HTTP 0) — សូមសាកល្បងម្ដងទៀត ឬផ្ទុកទំព័រឡើងវិញ!", 5500);
+  } else {
+    showToast("❌ Error: " + msg, 4500);
+  }
+}
+function applyDynamicGroupLabels(labels) {
+      if (!labels) return;
+      ["adminGroupSel", "addTargetGroupSel", "moveNewGroup"].forEach(function (id) {
+        var sel = document.getElementById(id);
+        if (!sel) return;
+        for (var i = 0; i < sel.options.length; i++) {
+          var v = sel.options[i].value;
+          if (v === "A" || v === "B" || v === "C") {
+            sel.options[i].textContent = "ក្រុម " + v + (labels[v] ? " (" + labels[v] + ")" : "");
+          }
+        }
+      });
+    }
+    function renderSsoNav(nav, user) {
+  var el = document.getElementById("ssoNav");
+  if (!el) return;
+  var list = Array.isArray(nav) ? nav.slice() : [];
+  if (!list.length) list = [{ id: "portal", label: "🏫 Portal & Docs", url: PORTAL_GATE_URL, active: false }];
+  var escH = function (v) { return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); };
+  el.innerHTML = '<span class="sso-nav-lbl">🧭 ម៉ូឌុល៖</span>' + list.map(function (n) {
+    return '<a class="sso-link' + (n.active ? " active" : "") + '" href="' + escH(n.url) + '" target="_top">' + n.label + '</a>';
+  }).join("") +
+    '<span class="sso-user-chip">👤 ' + escH((user && (user.teacherName || user.staffName)) || "") + '</span>' +
+    '<button type="button" class="sso-out-mini" onclick="logout()">🚪 ចាកចេញ</button>';
+  el.classList.remove("hidden");
+}
+function applyAttendanceResult(res) {
+  const listEl = document.getElementById("studentList");
+  const genSel = document.getElementById("genFilterSel");
+  if (!res || !res.ok) {
+    listEl.innerHTML = '<div class="empty">❌ ' + esc((res && res.message) || "មិនអាចទាញទិន្នន័យបានទេ") + '</div>';
+    return;
+  }
+  const dtEl = document.getElementById("attDate");
+  if (dtEl && res.dateStr) dtEl.value = res.dateStr;
+  if (res.sessionKey) { currentSession = res.sessionKey; updateSessionUI(); }
+  if (genSel && res.availableGenerations) {
+    const curVal = genSel.value || "ALL";
+    genSel.innerHTML = '<option value="ALL">ទាំងអស់ (All Generations)</option>';
+    res.availableGenerations.forEach(g => {
+      const o = document.createElement("option");
+      o.value = g;
+      o.textContent = "🎓 ជំនាន់ទី " + g;
+      genSel.appendChild(o);
+    });
+    const wantVal = res.genFilter || curVal || "ALL";
+    genSel.value = Array.from(genSel.options).some(o => o.value === wantVal) ? wantVal : "ALL";
+  }
+  const calEl = document.getElementById("calBanner");
+  if (res.calendarNote) { calEl.textContent = res.calendarNote; calEl.classList.remove("hidden"); }
+  else { calEl.classList.add("hidden"); }
+  studentRows = res.students || [];
+  renderStudents();
+  loadPendingLeaves();
+}
+function runTeacherSsoLogin(cred, silent) {
+  var er = document.getElementById("loginErr"); if (er) er.textContent = "";
+  var rw = document.getElementById("loginReloadWrap"); if (rw) rw.classList.add("hidden");
+  var btn = document.getElementById("btnLogin");
+  if (silent) {
+    var ld = document.getElementById("ssoLoading"); if (ld) ld.classList.remove("hidden");
+    var bx = document.getElementById("ssoLoginBox"); if (bx) bx.classList.add("hidden");
+  } else {
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ កំពុងចូលប្រព័ន្ធ..."; }
+  }
+  var nowInfo = khNowInfo();
+  var dtEl = document.getElementById("attDate");
+  var reqCred = Object.assign({}, cred || {}, {
+    dateStr: (dtEl && dtEl.value) ? dtEl.value : nowInfo.todayStr,
+    sessionKey: currentSession || nowInfo.session
+  });
+  gasCallWithRetry(
+    function (ok, fail) { google.script.run.withSuccessHandler(ok).withFailureHandler(fail).apiTeacherSsoLogin(reqCred); },
+    function (res) {
+      if (btn) { btn.disabled = false; btn.textContent = "🔐 ចូលប្រព័ន្ធ (Login)"; }
+      if (!res || !res.ok) {
+        var failMsg = (res && res.message) ? res.message : "❌ លេខកូដ PIN ឬ Username/Password មិនត្រឹមត្រូវ!";
+        if (silent) {
+          if (failMsg.indexOf("⛔") !== 0) ssoClearToken();
+          showLoginForm(failMsg.indexOf("⛔") === 0 ? failMsg : "");
+          return;
+        }
+        if (er) er.textContent = failMsg;
+        return;
+      }
+      var tk = res.token || (cred && cred.token) || "";
+      ssoSaveToken(tk, !!res.remember);
+      ssoCleanUrl();
+      res.user.isGenMode = !!(res.user.isGenMode || res.user.isGen);
+      authState = { groupCode: res.groupCode || (res.user && res.user.code) || "", pin: tk, user: res.user };
+      if (dtEl && res.todayStr && !dtEl.value) dtEl.value = res.todayStr;
+      if (res.defaultSession) { currentSession = res.defaultSession; updateSessionUI(); }
+      renderSsoNav(res.nav || [], res.user);
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("saveBar").classList.remove("hidden");
+      document.getElementById("btnLogout").classList.remove("hidden");
+      window._mod2GroupLabels = res.groupLabels || {};
+      setupGroupSwitcher(res.user, res.groupLabels || {});
+      updateTopSubLabel();
+      document.getElementById("genFilterSel").innerHTML = res.user.isGenMode ? '<option value="">កំពុងទាញជំនាន់...</option>' : '<option value="ALL">ទាំងអស់ (All Generations)</option>';
+      if (res.groupLabels && typeof applyDynamicGroupLabels === "function") applyDynamicGroupLabels(res.groupLabels);
+      if (res.attendance && res.attendance.ok) {
+        applyAttendanceResult(res.attendance);
+      } else {
+        loadAttendance();
+      }
+    },
+    function (e) {
+      if (btn) { btn.disabled = false; btn.textContent = "🔐 ចូលប្រព័ន្ធ (Login)"; }
+      if (silent) {
+        if (!(e && e.isNet)) ssoClearToken();
+        showLoginForm("");
+        if (e && e.isNet) {
+          if (er) er.textContent = "⚠️ ការតភ្ជាប់លើទូរស័ព្ទត្រូវបានផ្អាក ឬទំព័រទុកចោលយូរ (HTTP 0) — សូមចុច 🔄 ផ្ទុកទំព័រឡើងវិញ!";
+          if (rw) rw.classList.remove("hidden");
+        }
+        return;
+      }
+      if (e && e.isNet) {
+        if (er) er.textContent = "⚠️ ការតភ្ជាប់លើទូរស័ព្ទត្រូវបានផ្អាក ឬទំព័រទុកចោលយូរ (HTTP 0) — សូមចុច 🔄 ផ្ទុកទំព័រឡើងវិញ រួចវាយ PIN ម្ដងទៀត!";
+        if (rw) rw.classList.remove("hidden");
+      } else if (er) {
+        er.textContent = (e && e.message) ? e.message : "❌ មិនអាចចូលប្រព័ន្ធបានទេ!";
+      }
+    },
+    {
+      retries: 2,
+      timeoutMs: 20000,
+      onRetry: function (n, max) {
+        if (btn) btn.textContent = "⏳ កំពុងភ្ជាប់ម្ដងទៀត (" + n + "/" + max + ")...";
+      }
+    }
+  );
+}
+function doLogin() {
+  var rem = !!(document.getElementById("chkRemember") && document.getElementById("chkRemember").checked);
+    if (LOGIN_MODE === "user") {
+    var u = document.getElementById("loginUser").value.trim();
+    var p = document.getElementById("loginPass").value.trim();
+    if (!u || !p) { document.getElementById("loginErr").textContent = "សូមវាយ Username និង Password!"; return; }
+    runTeacherSsoLogin({ username: u, password: p, remember: rem }, false);
+  } else {
+    var pin = document.getElementById("loginPin").value.trim();
+    if (!pin) { document.getElementById("loginErr").textContent = "សូមវាយលេខកូដ PIN!"; return; }
+    runTeacherSsoLogin({ pin: pin, remember: rem }, false);
+  }
+}
+function logout() {
+  if (authState && authState.pin && String(authState.pin).indexOf("tk_") === 0) {
+    try { google.script.run.apiSsoLogout(authState.pin); } catch (e) {}
+  }
+  ssoClearToken();
+  authState = { groupCode: "", pin: "", user: null };
+  studentRows = [];
+  var pinEl = document.getElementById("loginPin"); if (pinEl) pinEl.value = "";
+  document.getElementById("topSub").textContent = "Don Bosco Attendance Verification";
+  showLoginForm("");
+}
+function setSession(s) {
+  currentSession = s;
+  updateSessionUI();
+  loadAttendance();
+}
+function updateSessionUI() {
+  document.getElementById("sessAM").classList.toggle("active", currentSession === "AM");
+  document.getElementById("sessPM").classList.toggle("active", currentSession === "PM");
+}
+function hasMultiGroups(u) {
+  return !!(u && (u.isAdmin || (Array.isArray(u.allowedGroups) && u.allowedGroups.length > 1)));
+}
+function getSelectedAttGroup() {
+  const u = authState.user;
+  if (hasMultiGroups(u)) {
+    const sel = document.getElementById("adminGroupSel");
+    if (sel && sel.value) return sel.value;
+  }
+  return authState.groupCode;
+}
+function formatGroupOptionLabel(code, labels) {
+  labels = labels || window._mod2GroupLabels || {};
+  if (code === "ALL") return "ទាំងអស់ (All Groups)";
+  if (code === "GEN") return "🎓 តាមជំនាន់ (Generation)";
+  return "ក្រុម " + code + (labels[code] ? " (" + labels[code] + ")" : "");
+}
+function setupGroupSwitcher(u, labels) {
+  const wrap = document.getElementById("adminGroupWrap");
+  const sel = document.getElementById("adminGroupSel");
+  const lbl = document.getElementById("adminGroupLbl");
+  if (!wrap || !sel) return;
+  const show = hasMultiGroups(u);
+  wrap.classList.toggle("hidden", !show);
+  if (!show) return;
+  const opts = [];
+  if (u.isAdmin) {
+    if (lbl) lbl.textContent = "👑 មើលក្រុម (Admin)";
+    ["ALL", "A", "B", "C", "GEN"].forEach(c => opts.push({ v: c, t: formatGroupOptionLabel(c, labels) }));
+  } else {
+    const allowed = Array.isArray(u.allowedGroups) ? u.allowedGroups : [u.code];
+    if (lbl) lbl.textContent = "👥 ប្ដូរក្រុម / ជំនាន់ (" + allowed.join(", ") + ")";
+    if (allowed.length > 1) {
+      opts.push({ v: "ALL", t: "ទាំងអស់របស់ខ្ញុំ (" + allowed.join(" + ") + ")" });
+    }
+    allowed.forEach(c => opts.push({ v: c, t: formatGroupOptionLabel(c, labels) }));
+  }
+  sel.innerHTML = opts.map(o => '<option value="' + esc(o.v) + '">' + esc(o.t) + '</option>').join("");
+  const want = authState.groupCode || (opts[0] && opts[0].v) || "ALL";
+  sel.value = opts.some(o => o.v === want) ? want : (opts[0] ? opts[0].v : "ALL");
+}
+function updateTopSubLabel() {
+  const u = authState.user;
+  if (!u) return;
+  const grp = getSelectedAttGroup();
+  const labels = window._mod2GroupLabels || {};
+  let prefix = "";
+  if (u.isAdmin) {
+    prefix = "👑 Admin" + (grp && grp !== "ALL" ? " • " + formatGroupOptionLabel(grp, labels) : "");
+  } else if (grp === "GEN") {
+    prefix = "🎓 ពិនិត្យតាមជំនាន់";
+  } else if (grp === "ALL") {
+    prefix = "👥 ក្រុម " + (Array.isArray(u.allowedGroups) ? u.allowedGroups.join(" + ") : u.code);
+  } else {
+        const dName = labels[grp] || u.department || grp;
+    prefix = "👥 ក្រុម " + grp + (dName && dName !== grp ? " (" + dName + ")" : "");
+  }
+  document.getElementById("topSub").textContent = prefix + " • " + u.teacherName;
+}
+function onGroupSelChange() {
+  const grp = getSelectedAttGroup();
+  authState.groupCode = grp;
+  if (authState.user) {
+    authState.user.code = grp;
+    authState.user.isGen = grp === "GEN";
+    authState.user.isGenMode = grp === "GEN";
+  }
+  const genSel = document.getElementById("genFilterSel");
+  if (genSel) {
+    genSel.innerHTML = grp === "GEN"
+      ? '<option value="">កំពុងទាញជំនាន់...</option>'
+      : '<option value="ALL">ទាំងអស់ (All Generations)</option>';
+    genSel.value = grp === "GEN" ? "" : "ALL";
+  }
+  updateTopSubLabel();
+  loadAttendance();
+}
+function loadAttendance() {
+  const listEl = document.getElementById("studentList");
+  listEl.innerHTML = '<div class="empty">⏳ កំពុងទាញបញ្ជីសិស្ស និងម៉ោងស្កេនម៉ាស៊ីន...</div>';
+  const targetGroup = getSelectedAttGroup();
+  const dtEl = document.getElementById("attDate");
+  if (dtEl && !dtEl.value) dtEl.value = khNowInfo().todayStr;
+  const dateStr = dtEl ? dtEl.value : khNowInfo().todayStr;
+  const genSel = document.getElementById("genFilterSel");
+  const genFilter = genSel ? genSel.value : "ALL";
+  gasCallWithRetry(
+    function (ok, fail) {
+      google.script.run.withSuccessHandler(ok).withFailureHandler(fail)
+        .getClassroomAttendance(targetGroup, authState.pin, dateStr, currentSession, genFilter);
+    },
+    function (res) { applyAttendanceResult(res); },
+    function (e) {
+      const msg = e && e.isNet
+        ? "⚠️ ការតភ្ជាប់អ៊ីនធឺណិតលើទូរស័ព្ទមានបញ្ហា (HTTP 0) ឬយឺតពេក!"
+        : ("❌ " + esc((e && e.message) || "មិនអាចទាញបញ្ជីសិស្សបានទេ"));
+      listEl.innerHTML = '<div class="empty">' + msg +
+        '<div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' +
+        '<button type="button" class="btn-reload" style="background:#2563eb" onclick="loadAttendance()">🔄 សាកល្បងទាញម្ដងទៀត</button>' +
+        '<a class="btn-reload" href="' + SELF_APP_URL + '" target="_top">🌐 ផ្ទុកទំព័រឡើងវិញ</a>' +
+        '</div></div>';
+    },
+    {
+      retries: 2,
+      timeoutMs: 18000,
+      onRetry: function (n, max) {
+        listEl.innerHTML = '<div class="empty">⏳ អ៊ីនធឺណិតយឺត — កំពុងសាកល្បងទាញម្ដងទៀត (' + n + '/' + max + ')...</div>';
+      }
+    }
+  );
+}
+function esc(s) {
+return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function renderStudents() {
+const listEl = document.getElementById("studentList");
+if (studentRows.length === 0) {
+listEl.innerHTML = '<div class="empty">មិនមានសិស្ស Active ក្នុងក្រុម/ជំនាន់នេះទេ។</div>';
+updateSummary();
+return;
+}
+const genCounts = {};
+studentRows.forEach(s => { const gk = s.gen || "មិនទាន់កំណត់"; genCounts[gk] = (genCounts[gk] || 0) + 1; });
+let html = "";
+let lastGen = null;
+let genIdx = 0;
+studentRows.forEach((s, idx) => {
+const gk = s.gen || "មិនទាន់កំណត់";
+if (gk !== lastGen) {
+lastGen = gk;
+genIdx = 0;
+const gTitle = s.gen ? "🎓 ជំនាន់ទី " + esc(s.gen) : "🎓 មិនទាន់កំណត់ជំនាន់";
+html += '<div class="gen-header"><span>' + gTitle + '</span><span>' + genCounts[gk] + ' នាក់</span></div>';
+}
+genIdx++;
+const isSkip = s.scanTime !== "" && s.teacherStatus === "A";
+const isPermMissing = s.teacherStatus === "P" && !String(s.reason || "").trim();
+const cardCls = "stu-card" + (isSkip ? " skip-warn" : (isPermMissing ? " perm-missing" : ""));
+let scanPill = '<span class="pill pill-none">⚪ គ្មានស្កេនម៉ាស៊ីន</span>';
+if (s.scanStatus === "On Time") scanPill = '<span class="pill pill-ok">🟢 ស្កេនម៉ោង ' + esc(s.scanTime) + ' (ទាន់ម៉ោង)</span>';
+else if (s.scanStatus === "Late") scanPill = '<span class="pill pill-late">🟡 ស្កេនម៉ោង ' + esc(s.scanTime) + ' (យឺត)</span>';
+const savedPill = s.alreadySaved ? ' <span class="pill pill-saved">💾 បានរក្សាទុក ' + esc(s.updatedAt) + '</span>' : '';
+html += '<div class="' + cardCls + '" id="card-' + idx + '">' +
+'<div class="stu-head">' +
+'<div>' +
+'<div class="stu-name">' + genIdx + '. ' + esc(s.fullName) + '</div>' +
+'<div class="stu-meta">ID: ' + esc(s.id) + ' • ក្រុម ' + esc(s.group) + (s.gen ? ' • ជំនាន់ ' + esc(s.gen) : '') + '</div>' +
+scanPill + savedPill +
+'</div>' +
+'<button class="btn-manage" onclick="openManageModal(' + idx + ')">⚙️ ដក/ប្តូរ</button>' +
+'</div>' +
+'<div class="status-row">' +
+'<button class="st-btn ' + (s.teacherStatus === "✓" ? "active-ok" : "") + '" onclick="pickStatus(' + idx + ',\'✓\')">✓ វត្តមាន</button>' +
+'<button class="st-btn ' + (s.teacherStatus === "L" ? "active-L" : "") + '" onclick="pickStatus(' + idx + ',\'L\')">L យឺត</button>' +
+'<button class="st-btn ' + (s.teacherStatus === "A" ? "active-A" : "") + '" onclick="pickStatus(' + idx + ',\'A\')">A អវត្តមាន</button>' +
+'<button class="st-btn ' + (s.teacherStatus === "P" ? "active-P" : "") + '" onclick="pickStatus(' + idx + ',\'P\')">P ច្បាប់</button>' +
+'</div>';
+if (isSkip) {
+html += '<div class="skip-alert">🚨 ស្កេនហើយ (' + esc(s.scanTime) + ') តែមិនចូលថ្នាក់ / ចេញពីថ្នាក់! នឹងផ្ញើសារព្រមានទៅអាណាព្យាបាល & Admin ភ្លាមៗពេល Save។</div>';
+}
+if (s.teacherStatus === "P" || isSkip) {
+const reqLabel = s.teacherStatus === "P" ? 'មូលហេតុសុំច្បាប់ (ចាំបាច់ *)' : 'កំណត់ចំណាំបន្ថែម (ឧ. លួចចេញពីថ្នាក់ម៉ោង 9:30)';
+html += '<div class="reason-box">';
+if (s.teacherStatus === "P") {
+html += '<div class="chips">' +
+'<span class="chip" onclick="setReason(' + idx + ',\'ឈឺ (Sick)\')">🤒 ឈឺ</span>' +
+'<span class="chip" onclick="setReason(' + idx + ',\'ធុរៈគ្រួសារ (Family matter)\')">🏠 ធុរៈគ្រួសារ</span>' +
+'<span class="chip" onclick="setReason(' + idx + ',\'ទៅពេទ្យ (Medical)\')">🏥 ទៅពេទ្យ</span>' +
+'<span class="chip" onclick="setReason(' + idx + ',\'មានភារកិច្ចសាលា\')">🏫 ភារកិច្ចសាលា</span>' +
+'</div>';
+}
+html += '<input type="text" id="reason-' + idx + '" value="' + esc(s.reason) + '" placeholder="' + reqLabel + '" oninput="onReasonInput(' + idx + ', this.value)">';
+      if (s.teacherStatus === "P") {
+              const curAttDate = (document.getElementById("attDate") && document.getElementById("attDate").value) || khNowInfo().todayStr;
+                      const pStart = s.permStartDate || curAttDate;
+                              const pEnd = s.permEndDate || addIsoDays(pStart, 1);
+                                      const pScope = s.permScope || "BOTH";
+                                              const daySpan = calcIsoDaySpan(pStart, pEnd);
+                                                      const spanLabel = daySpan > 0
+                                                                ? (daySpan > 31
+                                                                              ? '<span style="color:#dc2626;font-size:12px;font-weight:700;">⚠️ ចំនួនថ្ងៃ៖ ' + daySpan + ' ថ្ងៃ (អតិបរមា ៣១ ថ្ងៃ)</span>'
+                                                                                            : '<span style="color:#1e40af;font-size:12px;font-weight:700;">📆 សរុប៖ ' + daySpan + ' ថ្ងៃ</span>')
+                                                                                                      : '<span style="color:#dc2626;font-size:12px;font-weight:700;">⚠️ ថ្ងៃបញ្ចប់ត្រូវតែធំជាង ឬស្មើថ្ងៃចាប់ផ្ដើម</span>';
+                                                                                                              html += '<label class="multi-p-toggle"><input type="checkbox" class="pick-chk" style="width:16px;height:16px;" ' + (s.permMulti ? 'checked ' : '') + 'onchange="toggleMultiPerm(' + idx + ', this.checked)"> 📅 សុំច្បាប់ច្រើនថ្ងៃ (លើសពី ១ ថ្ងៃ)</label>';
+                                                                                                                      if (s.permMulti) {
+                                                                                                                                html += '<div class="multi-p-box">' +
+                                                                                                                                            '<div class="chips">' +
+                                                                                                                                                          '<span class="chip" onclick="setPermDays(' + idx + ',2)">២ ថ្ងៃ</span>' +
+                                                                                                                                                                        '<span class="chip" onclick="setPermDays(' + idx + ',3)">៣ ថ្ងៃ</span>' +
+                                                                                                                                                                                      '<span class="chip" onclick="setPermDays(' + idx + ',5)">៥ ថ្ងៃ</span>' +
+                                                                                                                                                                                                    '<span class="chip" onclick="setPermDays(' + idx + ',7)">១ សប្ដាហ៍</span>' +
+                                                                                                                                                                                                                '</div>' +
+                                                                                                                                                                                                                            '<div class="multi-p-dates">' +
+                                                                                                                                                                                                                                          '<div><label>ចាប់ពីថ្ងៃ</label><input type="date" id="permStart-' + idx + '" value="' + esc(pStart) + '" onchange="onPermFieldChange(' + idx + ',\'permStartDate\',this.value)"></div>' +
+                                                                                                                                                                                                                                                        '<div><label>ដល់ថ្ងៃ</label><input type="date" id="permEnd-' + idx + '" value="' + esc(pEnd) + '" onchange="onPermFieldChange(' + idx + ',\'permEndDate\',this.value)"></div>' +
+                                                                                                                                                                                                                                                                    '</div>' +
+                                                                                                                                                                                                                                                                                '<select id="permScope-' + idx + '" onchange="onPermFieldChange(' + idx + ',\'permScope\',this.value)">' +
+                                                                                                                                                                                                                                                                                              '<option value="BOTH"' + (pScope === "BOTH" ? ' selected' : '') + '>🌅🌇 ពេញថ្ងៃ (ព្រឹក + រសៀល)</option>' +
+                                                                                                                                                                                                                                                                                                            '<option value="AM"' + (pScope === "AM" ? ' selected' : '') + '>🌅 តែវេនព្រឹក (AM)</option>' +
+                                                                                                                                                                                                                                                                                                                          '<option value="PM"' + (pScope === "PM" ? ' selected' : '') + '>🌇 តែវេនរសៀល (PM)</option>' +
+                                                                                                                                                                                                                                                                                                                                      '</select>' +
+                                                                                                                                                                                                                                                                                                                                                  '<div>' + spanLabel + '</div>' +
+                                                                                                                                                                                                                                                                                                                                                              '<button type="button" id="btnMultiSave-' + idx + '" class="btn-perm-save" onclick="saveSingleMultiPerm(' + idx + ')">📝 រក្សាទុកច្បាប់ច្រើនថ្ងៃនេះភ្លាម</button>' +
+                                                                                                                                                                                                                                                                                                                                                                        '</div>';
+                                                                                                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                                                                                                                      }
+                                                                                                                                                                                                                                                                                                                                                                                            html += '</div>';
+}
+html += '</div>';
+});
+listEl.innerHTML = html;
+updateSummary();
+}
+function pickStatus(idx, st) {
+studentRows[idx].teacherStatus = st;
+if (st === "✓" || st === "L") studentRows[idx].reason = "";
+if (st !== "P") studentRows[idx].permMulti = false;
+renderStudents();
+if (st === "P") {
+const inp = document.getElementById("reason-" + idx);
+if (inp) inp.focus();
+}
+}
+function setReason(idx, txt) {
+studentRows[idx].reason = txt;
+renderStudents();
+}
+function onReasonInput(idx, val) {
+studentRows[idx].reason = val;
+const card = document.getElementById("card-" + idx);
+if (card && studentRows[idx].teacherStatus === "P") {
+card.classList.toggle("perm-missing", !val.trim());
+}
+}
+function addIsoDays(iso, days) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || "").trim());
+      if (!m) return String(iso || "");
+        const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + Number(days || 0), 12, 0, 0));
+          return dt.toISOString().slice(0, 10);
+          }
+          function calcIsoDaySpan(startIso, endIso) {
+            const m1 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(startIso || "").trim());
+              const m2 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(endIso || "").trim());
+                if (!m1 || !m2) return 0;
+                  const t1 = Date.UTC(Number(m1[1]), Number(m1[2]) - 1, Number(m1[3]), 12, 0, 0);
+                    const t2 = Date.UTC(Number(m2[1]), Number(m2[2]) - 1, Number(m2[3]), 12, 0, 0);
+                      if (t2 < t1) return 0;
+                        return Math.round((t2 - t1) / 86400000) + 1;
+                        }
+                        function toggleMultiPerm(idx, on) {
+                          const s = studentRows[idx];
+                            if (!s) return;
+                              const curAttDate = (document.getElementById("attDate") && document.getElementById("attDate").value) || khNowInfo().todayStr;
+                                s.permMulti = !!on;
+                                  if (on) {
+                                      s.permStartDate = s.permStartDate || curAttDate;
+                                          s.permEndDate = s.permEndDate || addIsoDays(s.permStartDate, 1);
+                                              s.permScope = s.permScope || "BOTH";
+                                                }
+                                                  renderStudents();
+                                                  }
+                                                  function setPermDays(idx, totalDays) {
+                                                    const s = studentRows[idx];
+                                                      if (!s) return;
+                                                        const curAttDate = (document.getElementById("attDate") && document.getElementById("attDate").value) || khNowInfo().todayStr;
+                                                          s.permMulti = true;
+                                                            s.permStartDate = s.permStartDate || curAttDate;
+                                                              s.permEndDate = addIsoDays(s.permStartDate, totalDays - 1);
+                                                                renderStudents();
+                                                                }
+                                                                function onPermFieldChange(idx, field, val) {
+                                                                  const s = studentRows[idx];
+                                                                    if (!s) return;
+                                                                      s[field] = val;
+                                                                        if (field === "permStartDate" || field === "permEndDate") {
+                                                                            renderStudents();
+                                                                              }
+                                                                              }
+                                                                              function saveSingleMultiPerm(idx) {
+                                                                                const s = studentRows[idx];
+                                                                                  if (!s) return;
+                                                                                    if (!String(s.reason || "").trim()) {
+                                                                                        showToast("⚠️ សូមបញ្ចូលមូលហេតុសុំច្បាប់ (P) សម្រាប់៖ " + s.fullName, 4000);
+                                                                                            const inp = document.getElementById("reason-" + idx);
+                                                                                                if (inp) inp.focus();
+                                                                                                    return;
+                                                                                                      }
+                                                                                                        const curDate = (document.getElementById("attDate") && document.getElementById("attDate").value) || khNowInfo().todayStr;
+                                                                                                          const curSess = currentSession;
+                                                                                                            const startDate = s.permStartDate || curDate;
+                                                                                                              const endDate = s.permEndDate || startDate;
+                                                                                                                const scope = s.permScope || "BOTH";
+                                                                                                                  const span = calcIsoDaySpan(startDate, endDate);
+                                                                                                                    if (span <= 0) {
+                                                                                                                        showToast("⚠️ ថ្ងៃបញ្ចប់ត្រូវតែធំជាង ឬស្មើថ្ងៃចាប់ផ្ដើម!", 4000);
+                                                                                                                            return;
+                                                                                                                              }
+                                                                                                                                if (span > 31) {
+                                                                                                                                                                                                                                                                      showToast("⚠️ ការសុំច្បាប់ម្ដងអាចកំណត់បានអតិបរមា ៣១ ថ្ងៃប៉ុណ្ណោះ!", 4000);
+                                                                                                                                        return;
+                                                                                                                                          }
+                                                                                                                                            const btn = document.getElementById("btnMultiSave-" + idx);
+                                                                                                                                              if (btn) { btn.disabled = true; btn.textContent = "⏳ កំពុងរក្សាទុកច្បាប់..."; }
+                                                                                                                                                const targetGroup = getSelectedAttGroup();
+                                                                                                                                                  gasCallWithRetry(
+                                                                                                                                                      function (ok, fail) {
+                                                                                                                                                            google.script.run.withSuccessHandler(ok).withFailureHandler(fail).saveMultiDayPermission({
+                                                                                                                                                                    groupCode: targetGroup,
+                                                                                                                                                                            pin: authState.pin,
+                                                                                                                                                                                    student: s,
+                                                                                                                                                                                            startDate: startDate,
+                                                                                                                                                                                                    endDate: endDate,
+                                                                                                                                                                                                            scope: scope,
+                                                                                                                                                                                                                    currentDate: curDate,
+                                                                                                                                                                                                                            currentSession: curSess
+                                                                                                                                                                                                                                  });
+                                                                                                                                                                                                                                      },
+                                                                                                                                                                                                                                          function (res) {
+                                                                                                                                                                                                                                                if (btn) { btn.disabled = false; btn.textContent = "📝 រក្សាទុកច្បាប់ច្រើនថ្ងៃនេះភ្លាម"; }
+                                                                                                                                                                                                                                                      if (!res || !res.ok) { showToast((res && res.message) || "❌ មិនអាចរក្សាទុកបានទេ!", 4500); return; }
+                                                                                                                                                                                                                                                            showToast(res.message, 4500);
+                                                                                                                                                                                                                                                                  if (curDate >= startDate && curDate <= endDate && (scope === "BOTH" || scope === curSess)) {
+                                                                                                                                                                                                                                                                          studentRows[idx].alreadySaved = true;
+                                                                                                                                                                                                                                                                                  studentRows[idx].updatedAt = res.updatedAt || "";
+                                                                                                                                                                                                                                                                                          if (res.taggedReason) studentRows[idx].reason = res.taggedReason;
+                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                                      renderStudents();
+                                                                                                                                                                                                                                                                                                          },
+                                                                                                                                                                                                                                                                                                              function (e) {
+                                                                                                                                                                                                                                                                                                                    if (btn) { btn.disabled = false; btn.textContent = "📝 រក្សាទុកច្បាប់ច្រើនថ្ងៃនេះភ្លាម"; }
+                                                                                                                                                                                                                                                                                                                          showErr(e);
+                                                                                                                                                                                                                                                                                                                              },
+                                                                                                                                                                                                                                                                                                                                  { retries: 1, timeoutMs: 22000 }
+                                                                                                                                                                                                                                                                                                                                    );
+                                                                                                                                                                                                                                                                                                                                    }
+                                                                                                                                                                                                                                                                                                                                    function updateSummary() {
+let ok = 0, l = 0, a = 0, p = 0, skip = 0;
+studentRows.forEach(s => {
+if (s.teacherStatus === "✓") ok++;
+else if (s.teacherStatus === "L") l++;
+else if (s.teacherStatus === "A") { a++; if (s.scanTime) skip++; }
+else if (s.teacherStatus === "P") p++;
+});
+document.getElementById("sumOk").textContent = ok;
+document.getElementById("sumL").textContent = l;
+document.getElementById("sumA").textContent = a;
+document.getElementById("sumP").textContent = p;
+document.getElementById("sumSkip").textContent = skip;
+}
+function saveAll() {
+for (let i = 0; i < studentRows.length; i++) {
+if (studentRows[i].teacherStatus === "P" && !String(studentRows[i].reason || "").trim()) {
+showToast("⚠️ សូមវាយមូលហេតុសុំច្បាប់ (P) សម្រាប់៖ " + studentRows[i].fullName, 4000);
+const inp = document.getElementById("reason-" + i);
+if (inp) { inp.scrollIntoView({ behavior: "smooth", block: "center" }); inp.focus(); }
+return;
+}
+}
+  for (let i = 0; i < studentRows.length; i++) {
+        if (studentRows[i].teacherStatus === "P" && studentRows[i].permMulti) {
+              const curD = document.getElementById("attDate").value || khNowInfo().todayStr;
+                    const pS = studentRows[i].permStartDate || curD;
+                          const pE = studentRows[i].permEndDate || pS;
+                                const sp = calcIsoDaySpan(pS, pE);
+                                      if (sp <= 0 || sp > 31) {
+                                              showToast(sp <= 0 ? "⚠️ ថ្ងៃបញ្ចប់ច្បាប់ត្រូវតែធំជាង ឬស្មើថ្ងៃចាប់ផ្ដើម៖ " + studentRows[i].fullName : "⚠️ សុំច្បាប់ម្ដងបានអតិបរមា ៣១ ថ្ងៃប៉ុណ្ណោះ៖ " + studentRows[i].fullName, 4500);
+                                                      return;
+                                                            }
+                                                                  studentRows[i].permStartDate = pS;
+                                                                        studentRows[i].permEndDate = pE;
+                                                                              studentRows[i].permScope = studentRows[i].permScope || "BOTH";
+                                                                                  }
+                                                                                    }
+                                                                                    const btn = document.getElementById("btnSave");
+btn.disabled = true;
+btn.textContent = "⏳ កំពុងរក្សាទុក និងផ្ញើដំណឹង...";
+const targetGroup = getSelectedAttGroup();
+const payload = {
+  groupCode: targetGroup,
+  pin: authState.pin,
+  dateStr: document.getElementById("attDate").value || khNowInfo().todayStr,
+  sessionKey: currentSession,
+  records: studentRows
+};
+gasCallWithRetry(
+  function (ok, fail) { google.script.run.withSuccessHandler(ok).withFailureHandler(fail).saveClassroomAttendance(payload); },
+  function (res) {
+    btn.disabled = false;
+    btn.textContent = "💾 រក្សាទុកវត្តមាន (Save Attendance)";
+    if (!res.ok) { showToast(res.message, 4500); return; }
+    let msg = "✅ រក្សាទុកជោគជ័យ " + res.savedCount + " នាក់!";
+    if (res.skipAlertsSent > 0) msg += " | 🚨 ផ្ញើសារគេចថ្នាក់ " + res.skipAlertsSent;
+    if (res.permAlertsSent > 0) msg += " | 📝 ផ្ញើបញ្ជាក់ច្បាប់ " + res.permAlertsSent;
+    showToast(msg, 4500);
+    loadAttendance();
+  },
+  function (e) {
+    btn.disabled = false;
+    btn.textContent = "💾 រក្សាទុកវត្តមាន (Save Attendance)";
+    showErr(e);
+  },
+  { retries: 1, timeoutMs: 22000, onRetry: function () { btn.textContent = "⏳ កំពុងព្យាយាមរក្សាទុកម្ដងទៀត..."; } }
+);
+}
+let existingPool = [];
+let selectedExistIds = {};
+let manageStudent = null;
+let manageAction = "MOVE";
+function closeModals() {
+document.getElementById("addModal").classList.add("hidden");
+document.getElementById("manageModal").classList.add("hidden");
+var lm = document.getElementById("leaveModal"); if (lm) lm.classList.add("hidden");
+}
+function getMyConcreteGroups(u) {
+  if (!u) return ["A", "B", "C"];
+  const allowed = Array.isArray(u.allowedGroups) ? u.allowedGroups : [u.code];
+  if (u.isAdmin || u.isGenMode || allowed.indexOf("GEN") !== -1) return ["A", "B", "C"];
+  const concrete = allowed.filter(g => ["A", "B", "C"].indexOf(g) !== -1);
+  return concrete.length ? concrete : [u.code];
+}
+function getActiveTargetGroup() {
+  const u = authState.user;
+  const concrete = getMyConcreteGroups(u);
+  if (concrete.length > 1) {
+    const sel = document.getElementById("addTargetGroupSel");
+    if (sel && sel.value) return sel.value;
+  }
+  const cur = getSelectedAttGroup();
+  if (["A", "B", "C"].indexOf(cur) !== -1) return cur;
+  return concrete[0] || authState.groupCode;
+}
+function openAddModal() {
+  selectedExistIds = {};
+  document.getElementById("addModal").classList.remove("hidden");
+  const u = authState.user || {};
+  const concrete = getMyConcreteGroups(u);
+  const tgtSel = document.getElementById("addTargetGroupSel");
+  if (tgtSel) {
+    const labels = window._mod2GroupLabels || {};
+    tgtSel.innerHTML = concrete.map(g => '<option value="' + esc(g) + '">' + esc(formatGroupOptionLabel(g, labels)) + '</option>').join("");
+    const cur = getSelectedAttGroup();
+    tgtSel.value = concrete.indexOf(cur) !== -1 ? cur : concrete[0];
+  }
+  document.getElementById("addTargetGroupWrap").classList.toggle("hidden", concrete.length <= 1);
+  document.getElementById("searchExist").value = "";
+  const qfEl = document.getElementById("existQuickFilter");
+  if (qfEl) qfEl.value = "ALL";
+  refreshAssignableStudents();
+}
+function populateExistQuickFilter() {
+const sel = document.getElementById("existQuickFilter");
+if (!sel) return;
+const prev = sel.value || "ALL";
+let noGrpCount = 0;
+const genMap = {};
+existingPool.forEach(s => {
+  if (!s.group) noGrpCount++;
+  const g = String(s.gen || "").trim();
+  if (g) genMap[g] = (genMap[g] || 0) + 1;
+});
+const gens = Object.keys(genMap).sort((a, b) => {
+  const na = Number(a), nb = Number(b);
+  if (!isNaN(na) && !isNaN(nb)) return nb - na;
+  return b.localeCompare(a);
+});
+let html = '<option value="ALL">👥 ទាំងអស់ (' + existingPool.length + ' នាក់)</option>';
+html += '<option value="NO_GROUP">🆕 មិនទាន់មានក្រុម (' + noGrpCount + ' នាក់)</option>';
+gens.forEach(g => {
+  html += '<option value="GEN:' + esc(g) + '">🎓 ជំនាន់ ' + esc(g) + ' (' + genMap[g] + ' នាក់)</option>';
+});
+sel.innerHTML = html;
+const hasPrev = Array.from(sel.options).some(o => o.value === prev);
+sel.value = hasPrev ? prev : "ALL";
+}
+function refreshAssignableStudents() {
+selectedExistIds = {};
+updateBatchPickUI([]);
+document.getElementById("existList").innerHTML = '<div class="empty">⏳ កំពុងទាញបញ្ជីសិស្ស Active...</div>';
+const gf = document.getElementById("genFilterSel").value;
+google.script.run.withSuccessHandler(function (res) {
+if (!res.ok) { showToast(res.message); return; }
+existingPool = res.students || [];
+populateExistQuickFilter();
+renderExistingList();
+}).withFailureHandler(showErr).getStudentsForAssign(getSelectedAttGroup(), authState.pin, getActiveTargetGroup(), gf);
+}
+function syncFromMasterNow() {
+const btn = document.getElementById("btnSyncDb");
+btn.disabled = true; btn.textContent = "⏳ កំពុង Sync ពី Master DB...";
+google.script.run.withSuccessHandler(function (res) {
+btn.disabled = false; btn.textContent = "🔄 Sync សិស្សថ្មីៗពី Master DB (Database)";
+showToast(res.message, 4000);
+if (res.ok) { refreshAssignableStudents(); loadAttendance(); }
+}).withFailureHandler(function (e) {
+btn.disabled = false; btn.textContent = "🔄 Sync សិស្សថ្មីៗពី Master DB (Database)";
+showErr(e);
+}).syncStudentsFromWebApp(getSelectedAttGroup(), authState.pin);
+}
+function getFilteredExistingList() {
+const q = document.getElementById("searchExist").value.trim().toLowerCase();
+const qfEl = document.getElementById("existQuickFilter");
+const qf = qfEl ? qfEl.value : "ALL";
+return existingPool.filter(s => {
+  if (qf === "NO_GROUP" && s.group) return false;
+  if (qf.indexOf("GEN:") === 0 && String(s.gen || "").trim() !== qf.slice(4)) return false;
+  if (q && (s.id + " " + s.fullName + " " + s.gen).toLowerCase().indexOf(q) === -1) return false;
+  return true;
+}).slice(0, 250);
+}
+function updateBatchPickUI(filtered) {
+const visList = filtered || getFilteredExistingList();
+const visCountEl = document.getElementById("visibleExistCount");
+const selCountEl = document.getElementById("selExistCount");
+const chkAllEl = document.getElementById("chkSelectAllExist");
+const btnBatch = document.getElementById("btnBatchAssign");
+const count = Object.keys(selectedExistIds).filter(k => selectedExistIds[k]).length;
+if (visCountEl) visCountEl.textContent = visList.length;
+if (selCountEl) selCountEl.textContent = count;
+if (chkAllEl) chkAllEl.checked = visList.length > 0 && visList.every(s => !!selectedExistIds[s.id]);
+if (btnBatch) {
+  btnBatch.disabled = count === 0;
+  btnBatch.textContent = "➕ បន្ថែមសិស្សដែលបានជ្រើស (" + count + " នាក់)";
+}
+}
+function togglePickStudent(sid, checked) {
+if (checked) selectedExistIds[sid] = true;
+else delete selectedExistIds[sid];
+renderExistingList();
+}
+function togglePickStudentRow(sid) {
+togglePickStudent(sid, !selectedExistIds[sid]);
+}
+function toggleSelectAllVisible(checked) {
+const filtered = getFilteredExistingList();
+filtered.forEach(s => {
+  if (checked) selectedExistIds[s.id] = true;
+  else delete selectedExistIds[s.id];
+});
+renderExistingList();
+}
+function assignSelectedBatch() {
+const ids = Object.keys(selectedExistIds).filter(k => selectedExistIds[k]);
+if (ids.length === 0) return;
+const btn = document.getElementById("btnBatchAssign");
+const tgtGrp = getActiveTargetGroup();
+const tgtGen = document.getElementById("genFilterSel").value;
+btn.disabled = true;
+btn.textContent = "⏳ កំពុងបន្ថែម " + ids.length + " នាក់...";
+google.script.run.withSuccessHandler(function (res) {
+  btn.disabled = false;
+  updateBatchPickUI();
+  showToast(res.message, 4500);
+  if (res.ok) { closeModals(); loadAttendance(); }
+}).withFailureHandler(function (e) {
+  btn.disabled = false;
+  updateBatchPickUI();
+  showErr(e);
+}).assignStudentsBatchToGroup({
+  groupCode: getSelectedAttGroup(),
+  pin: authState.pin,
+  studentIds: ids,
+  targetGroup: tgtGrp,
+  targetGen: tgtGen
+});
+}
+function renderExistingList() {
+const box = document.getElementById("existList");
+const filtered = getFilteredExistingList();
+updateBatchPickUI(filtered);
+if (filtered.length === 0) { box.innerHTML = '<div class="empty">រកមិនឃើញសិស្សទេ</div>'; return; }
+box.innerHTML = filtered.map(s => {
+  const picked = !!selectedExistIds[s.id];
+  const sidJs = esc(s.id).replace(/'/g, "\\'");
+  return '<div class="pick-item' + (picked ? ' picked' : '') + '">' +
+    '<input type="checkbox" class="pick-chk" data-sid="' + esc(s.id) + '" ' + (picked ? 'checked ' : '') + 'onchange="togglePickStudent(\'' + sidJs + '\', this.checked)">' +
+    '<div style="cursor:pointer;flex:1;min-width:0;" onclick="togglePickStudentRow(\'' + sidJs + '\')">' +
+    '<div style="font-size:13px;font-weight:700;">' + esc(s.fullName) + '</div>' +
+    '<div style="font-size:11px;color:#64748b;">' + esc(s.id) + ' • ជំនាន់ ' + esc(s.gen || "-") + ' • ក្រុម ' + esc(s.group || "គ្មាន") + ' (' + esc(s.status) + ')</div>' +
+    '</div>' +
+    
+    '</div>';
+}).join("");
+}
+function openManageModal(idx) {
+manageStudent = studentRows[idx];
+if (!manageStudent) return;
+document.getElementById("manageStuLabel").textContent = "👤 " + manageStudent.fullName + " (" + manageStudent.id + ")";
+document.getElementById("moveNewGroup").value = ["A", "B", "C"].indexOf(manageStudent.group) !== -1 ? manageStudent.group : "A";
+document.getElementById("moveNewGen").value = manageStudent.gen || "";
+document.getElementById("manageReason").value = "";
+pickManageAction("MOVE");
+document.getElementById("manageModal").classList.remove("hidden");
+}
+function pickManageAction(act) {
+manageAction = act;
+["MOVE", "INACTIVE", "GRADUATED", "UNASSIGN"].forEach(a => {
+const el = document.getElementById("act" + a);
+el.className = "act-btn" + (a === act ? (a === "INACTIVE" || a === "UNASSIGN" ? " sel-danger" : " sel") : "");
+});
+document.getElementById("moveFields").classList.toggle("hidden", act !== "MOVE");
+}
+function submitManageStudent() {
+if (!manageStudent) return;
+const btn = document.getElementById("btnConfirmManage");
+btn.disabled = true; btn.textContent = "⏳ កំពុងរក្សាទុក...";
+google.script.run.withSuccessHandler(function (res) {
+btn.disabled = false; btn.textContent = "✅ បញ្ជាក់ការកែប្រែ";
+showToast(res.message, 4000);
+if (res.ok) { closeModals(); loadAttendance(); }
+}).withFailureHandler(function (e) {
+btn.disabled = false; btn.textContent = "✅ បញ្ជាក់ការកែប្រែ"; showErr(e);
+}).manageStudentInWebApp({
+groupCode: getSelectedAttGroup(), pin: authState.pin,
+studentId: manageStudent.id, action: manageAction,
+newGroup: document.getElementById("moveNewGroup").value,
+newGen: document.getElementById("moveNewGen").value,
+reason: document.getElementById("manageReason").value
+});
+}
+
+let pendingLeaveItems = [];
+function loadPendingLeaves() {
+  if (!authState || !authState.pin) return;
+  const targetGroup = getSelectedAttGroup();
+  google.script.run.withSuccessHandler(function (res) {
+    if (!res || !res.ok) return;
+    pendingLeaveItems = res.items || [];
+    const ban = document.getElementById("leaveBanner");
+    const ttl = document.getElementById("leaveBannerTitle");
+    if (ban && ttl) {
+      if (pendingLeaveItems.length > 0) {
+        ttl.textContent = "📩 មានសំណើសុំច្បាប់អនឡាញរង់ចាំអនុម័ត (" + pendingLeaveItems.length + ")";
+        ban.classList.remove("hidden");
+      } else {
+        ban.classList.add("hidden");
+      }
+    }
+    const lm = document.getElementById("leaveModal");
+    if (lm && !lm.classList.contains("hidden")) renderLeaveModalList();
+  }).withFailureHandler(function () {}).apiGetPendingLeaveRequests(targetGroup, authState.pin);
+}
+function openLeaveModal() {
+  document.getElementById("leaveModal").classList.remove("hidden");
+  renderLeaveModalList();
+  loadPendingLeaves();
+}
+function renderLeaveModalList() {
+  const box = document.getElementById("leaveModalList");
+  if (!box) return;
+  if (!pendingLeaveItems.length) {
+    box.innerHTML = '<div class="empty">✅ មិនមានសំណើសុំច្បាប់រង់ចាំអនុម័តទេ!</div>';
+    return;
+  }
+  const scopeLbl = s => s === "AM" ? "🌅 វេនព្រឹក (AM)" : (s === "PM" ? "🌇 វេនរសៀល (PM)" : "📅 ពេញ ១ ថ្ងៃ (AM+PM)");
+  box.innerHTML = pendingLeaveItems.map(function (it) {
+    const isStu = it.requesterRole === "STUDENT";
+    const badge = isStu
+      ? '<span class="lr-badge-stu">👨‍🎓 សិស្សស្នើផ្ទាល់ (បានជូនដំណឹងអាណាព្យាបាល)</span>'
+      : '<span class="lr-badge-par">👪 អាណាព្យាបាលស្នើ</span>';
+    const dtTxt = it.startDate === it.endDate ? it.startDate : (it.startDate + " → " + it.endDate);
+    const safeId = esc(it.id).replace(/'/g, "\\'");
+    return '<div class="lr-card">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap">' +
+        '<div style="font-weight:700;font-size:14px;color:#0f172a">👤 ' + esc(it.studentName) + ' <span style="font-size:12px;color:#64748b">(' + esc(it.studentId) + ')</span></div>' +
+        '<span style="font-size:11.5px;font-weight:700;color:#1e3a8a;background:#e0e7ff;padding:2px 8px;border-radius:99px">ក្រុម ' + esc(it.group) + (it.gen ? ' • Gen ' + esc(it.gen) : '') + '</span>' +
+      '</div>' +
+      '<div style="margin:6px 0">' + badge + ' <span style="font-size:12px;color:#334155">' + esc(it.requesterName) + (it.requesterPhone ? ' • ' + esc(it.requesterPhone) : '') + '</span></div>' +
+      '<div style="font-size:12.5px;color:#1e293b;margin-bottom:4px">📅 <b>' + esc(dtTxt) + '</b> • ' + scopeLbl(it.scope) + (it.appliedSlots ? ' (' + it.appliedSlots + ' វេន)' : '') + '</div>' +
+      '<div style="font-size:13px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;margin-bottom:7px">📌 <b>មូលហេតុ៖</b> ' + esc(it.reason) + '</div>' +
+      '<input id="lrNote_' + esc(it.id) + '" type="text" placeholder="💬 កំណត់ចំណាំគ្រូ (ស្រេចចិត្ត)..." style="min-height:36px;padding:6px 9px;font-size:13px">' +
+      '<div class="lr-actions">' +
+        '<button type="button" class="btn-approve" id="lrApp_' + esc(it.id) + '" onclick="reviewLeaveRequest(\'' + safeId + '\',\'APPROVED\')">✅ អនុម័ត &amp; កត់ (P)</button>' +
+        '<button type="button" class="btn-reject" id="lrRej_' + esc(it.id) + '" onclick="reviewLeaveRequest(\'' + safeId + '\',\'REJECTED\')">❌ បដិសេធ</button>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+function reviewLeaveRequest(reqId, decision) {
+  const noteEl = document.getElementById("lrNote_" + reqId);
+  const note = noteEl ? noteEl.value.trim() : "";
+  if (decision === "REJECTED" && !confirm("តើអ្នកប្រាកដថាចង់បដិសេធសំណើសុំច្បាប់នេះឬ?")) return;
+  const b1 = document.getElementById("lrApp_" + reqId);
+  const b2 = document.getElementById("lrRej_" + reqId);
+  if (b1) b1.disabled = true;
+  if (b2) b2.disabled = true;
+  const targetGroup = getSelectedAttGroup();
+  google.script.run.withSuccessHandler(function (res) {
+    if (!res || !res.ok) {
+      if (b1) b1.disabled = false;
+      if (b2) b2.disabled = false;
+      showToast((res && res.message) || "❌ មានបញ្ហា!", 4500);
+      return;
+    }
+    showToast(res.message, 4500);
+    pendingLeaveItems = pendingLeaveItems.filter(x => x.id !== reqId);
+    renderLeaveModalList();
+    loadAttendance();
+  }).withFailureHandler(function (e) {
+    if (b1) b1.disabled = false;
+    if (b2) b2.disabled = false;
+    showErr(e);
+  }).apiReviewLeaveRequest({
+    groupCode: targetGroup,
+    pin: authState.pin,
+    requestId: reqId,
+    decision: decision,
+    note: note
+  });
+}
+
+  </script>
+</body>
+
+</html>

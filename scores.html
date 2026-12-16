@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="km">
+
+<head>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="manifest" href="manifest.json">
+<script>window.GAS_API_URL = "https://script.google.com/macros/s/AKfycbx_Pr-mSckdutj46lwfkMw0wXkdDMaF9Uj45Xx9ad0TDIwMTwfu_8xxlI242iUVhFyOCw/exec";</script>
+<script src="gas-bridge.js"></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&amp;display=swap"
+    rel="stylesheet">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Don Bosco SMS">
+  <meta name="theme-color" content="#1e3a8a">
+  <script>
+    window.INITIAL_SSO_TOKEN = "";
+  </script>
+  <style>
+  * {
+    box-sizing: border-box;
+    font-family: 'Kantumruy Pro', system-ui, -apple-system, sans-serif;
+  }
+
+  html,
+  body {
+    margin: 0;
+    max-width: 100%;
+    overflow-x: clip;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding-bottom: 84px;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .topbar {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .15);
+  }
+
+  .topbar-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    gap: 8px;
+  }
+
+  .title {
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .subtitle {
+    font-size: 12px;
+    opacity: .9;
+    margin-top: 2px;
+  }
+
+  .btn-ghost {
+    background: rgba(255, 255, 255, .18);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, .3);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 12px 10px;
+    overflow-x: auto;
+  }
+
+  .tab {
+    background: rgba(255, 255, 255, .14);
+    color: #e0e7ff;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .tab.active {
+    background: #fff;
+    color: #1e3a8a;
+  }
+
+  .container {
+    max-width: 1120px;
+    margin: 14px auto;
+    padding: 0 12px;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, .08);
+    border: 1px solid #e2e8f0;
+    margin-bottom: 12px;
+  }
+
+  .login-card {
+    max-width: 400px;
+    margin: 40px auto;
+    padding: 24px 20px;
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 4px;
+  }
+
+  input,
+  select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 9px;
+    font-size: 14px;
+    background: #fff;
+    color: #0f172a;
+    outline: none;
+  }
+
+  input:focus,
+  select:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .15);
+  }
+
+  input:disabled {
+    background: #f1f5f9;
+    color: #64748b;
+  }
+
+  .field {
+    margin-bottom: 12px;
+  }
+
+  .btn-primary {
+    width: 100%;
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 11px;
+    padding: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn-blue {
+    background: #2563eb;
+    color: #fff;
+  }
+
+  .btn-green {
+    background: #16a34a;
+    color: #fff;
+  }
+
+  .btn-teal {
+    background: #0f766e;
+    color: #fff;
+  }
+
+  .btn-gray {
+    background: #e2e8f0;
+    color: #1e293b;
+  }
+
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+
+  button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+  }
+
+  .err-text {
+    color: #dc2626;
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  .toolbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 8px;
+    align-items: end;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .stat {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .stat b {
+    display: block;
+    font-size: 20px;
+    color: #1e3a8a;
+  }
+
+  .stat span {
+    font-size: 11px;
+    color: #64748b;
+  }
+
+  .tbl-wrap {
+    overflow-x: auto;
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, .06);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 760px;
+    font-size: 13px;
+  }
+
+  th {
+    background: #1e3a8a;
+    color: #fff;
+    padding: 9px 6px;
+    text-align: center;
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+  }
+
+  th.left,
+  td.left {
+    text-align: left;
+  }
+
+  td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  tr:hover td {
+    background: #f8fafc;
+  }
+
+  .sc-inp {
+    width: 64px;
+    text-align: center;
+    padding: 7px 4px;
+    font-weight: 700;
+    font-size: 14px;
+    margin: 0 auto;
+  }
+
+  .sc-inp.invalid {
+    border-color: #dc2626;
+    background: #fef2f2;
+    color: #b91c1c;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .p-green {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .p-blue {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  .p-amber {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .p-red {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  .p-gray {
+    background: #f1f5f9;
+    color: #475569;
+  }
+
+  .save-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid #cbd5e1;
+    padding: 10px 14px;
+    z-index: 25;
+    box-shadow: 0 -2px 10px rgba(15, 23, 42, .08);
+  }
+
+  .save-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  .ws-card {
+    background: #fff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, .55);
+    z-index: 60;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 16px 10px;
+    overflow-y: auto;
+  }
+
+  .modal-card {
+    background: #fff;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 680px;
+    padding: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .25);
+  }
+
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .modal-head h3 {
+    margin: 0;
+    font-size: 16px;
+    color: #1e3a8a;
+  }
+
+  .btn-close {
+    background: #f1f5f9;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 15px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .modal-foot {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 12px;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 10px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  .chk-list {
+    max-height: 320px;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    margin-top: 8px;
+  }
+
+  .chk-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .chk-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .toast {
+    position: fixed;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 90;
+    max-width: 92%;
+    text-align: center;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+    display: none;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 28px;
+    color: #64748b;
+  }
+
+  @media (max-width: 680px) {
+
+    .toolbar,
+    .grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+   
+  .sso-nav {
+    position: sticky;
+    top: 0;
+    z-index: 65;
+    min-height: 44px;
+    background: #0b1530;
+    padding: 7px 14px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    align-items: center;
+    border-bottom: 2px solid #2563eb;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, .35);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sso-nav-lbl {
+    color: #93c5fd;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    padding-right: 4px;
+  }
+
+  .sso-link {
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, .09);
+    border: 1px solid rgba(255, 255, 255, .14);
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 99px;
+    white-space: nowrap;
+    transition: background .15s, color .15s;
+    flex-shrink: 0;
+  }
+
+  .sso-link:hover {
+    background: rgba(255, 255, 255, .2);
+    color: #fff;
+  }
+
+  .sso-link.active {
+    background: #2563eb;
+    border-color: #60a5fa;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, .4);
+  }
+
+  .sso-user-chip {
+    margin-left: auto;
+    font-size: 11.5px;
+    color: #cbd5e1;
+    white-space: nowrap;
+    padding-left: 10px;
+    flex-shrink: 0;
+  }
+
+  .sso-out-mini {
+    background: rgba(239, 68, 68, .22);
+    color: #fecaca;
+    border: 1px solid rgba(248, 113, 113, .35);
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .sso-out-mini:hover {
+    background: #dc2626;
+    color: #fff;
+  }
+
+  .sso-gate-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: #fff !important;
+    text-decoration: none;
+    border-radius: 12px;
+    padding: 13px 16px;
+    font-size: 15px;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, .28);
+  }
+
+  .sso-gate-btn:hover {
+    opacity: .94;
+  }
+
+  @media (max-width: 640px) {
+    .sso-nav-lbl {
+      display: none;
+    }
+  }
+
+  .login-modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 10px 0 12px;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 10px;
+  }
+
+  .lm-btn {
+    border: none;
+    background: transparent;
+    padding: 8px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #475569;
+    cursor: pointer;
+  }
+
+  .lm-btn.active {
+    background: #1e3a8a;
+    color: #fff;
+  }
+
+  .pin-input {
+    width: 100%;
+    font-size: 24px;
+    letter-spacing: 8px;
+    text-align: center;
+    padding: 12px;
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    margin: 4px 0 12px;
+  }
+
+  .pin-input:focus {
+    outline: none;
+    border-color: #2563eb;
+  }
+
+  .portal-back-link {
+    display: inline-block;
+    margin-top: 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1e3a8a;
+    text-decoration: none;
+  }
+
+  .portal-back-link:hover {
+    text-decoration: underline;
+  }
+</style></head>
+
+<body>
+  <nav id="ssoNav" class="sso-nav hidden"></nav>
+  <div class="topbar">
+    <div class="topbar-row">
+      <div>
+        <div class="title">📊 ប្រព័ន្ធគ្រប់គ្រងពិន្ទុ និងសិក្ខាសាលា</div>
+        <div class="subtitle" id="topSub">Don Bosco Academic & Score System</div>
+      </div>
+      <button id="btnLogout" class="btn-ghost hidden" onclick="logout()">ចាកចេញ</button>
+    </div>
+    <nav id="tabs" class="tabs hidden">
+      <button class="tab active" id="tab-entry" onclick="switchTab('entry')">📝 បញ្ចូលពិន្ទុ</button>
+      <button class="tab" id="tab-summary" onclick="switchTab('summary')">🏆 សរុបលទ្ធផល & ចំណាត់ថ្នាក់</button>
+      <button class="tab" id="tab-workshops" onclick="switchTab('workshops')">🏅 វគ្គសិក្ខាសាលា</button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="loginView" class="container">
+    <div class="card login-card" style="text-align:center">
+      <div id="ssoLoading" class="hidden">
+        <div style="font-size:40px;margin-bottom:8px">⏳</div>
+        <h3 style="margin:0 0 6px;color:#1e3a8a">កំពុងចូលប្រព័ន្ធដោយស្វ័យប្រវត្តិ...</h3>
+        <div style="font-size:13px;color:#64748b">Don Bosco Single Sign-On</div>
+      </div>
+      <div id="ssoLoginBox">
+        <img src="logo.png" alt="Don Bosco Logo" style="width:72px;height:72px;border-radius:50%;object-fit:cover;background:#fff;padding:3px;border:2px solid #dbeafe;box-shadow:0 4px 12px rgba(30,58,138,.16);margin-bottom:8px">
+        <h3 style="margin:0 0 4px;color:#1e3a8a">ចូលប្រព័ន្ធ ពិន្ទុ និងសិក្ខាសាលា</h3>
+        <div style="font-size:12.5px;color:#64748b;margin-bottom:10px">ប្រើលេខ PIN ឬ Username + Password រួមតែ ១ (Smart SSO)</div>
+        <div class="login-modes">
+          <button type="button" class="lm-btn active" id="lmPin" onclick="setLoginMode('pin')">🔢 លេខ PIN តែ ១</button>
+          <button type="button" class="lm-btn" id="lmUser" onclick="setLoginMode('user')">👤 Username + Pass</button>
+        </div>
+        <div id="boxPin">
+          <input id="loginPin" class="pin-input" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="••••••" onkeydown="if(event.key==='Enter') doLogin()">
+        </div>
+        <div id="boxUser" class="hidden" style="text-align:left">
+          <div class="field"><label for="loginUser">Username</label><input id="loginUser" type="text" autocomplete="username" placeholder="បញ្ចូល Username..." onkeydown="if(event.key==='Enter') doLogin()">
+          </div>
+          <div class="field"><label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="ពាក្យសម្ងាត់..." onkeydown="if(event.key==='Enter') doLogin()">
+          </div>
+        </div>
+        <label style="display:flex;align-items:flex-start;gap:8px;text-align:left;margin:10px 0 12px;padding:9px 11px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;cursor:pointer;font-size:12.5px;color:#334155">
+          <input id="chkRemember" type="checkbox" checked style="width:17px;height:17px;margin-top:2px;accent-color:#1e3a8a;flex-shrink:0;cursor:pointer">
+          <span><b style="color:#1e3a8a">ចងចាំឧបករណ៍នេះ</b> <span style="color:#64748b">(គ្រូ ៣០ ថ្ងៃ • Admin/Director ៧ ថ្ងៃ)</span><br><span style="font-size:11.5px;color:#64748b">ធីកលើទូរស័ព្ទ/កុំព្យូទ័រផ្ទាល់ខ្លួន • ដកធីកលើកុំព្យូទ័រប្រើរួម</span></span>
+        </label>
+        <button id="btnLogin" class="btn-primary" onclick="doLogin()">🔐 ចូលប្រព័ន្ធ (Login)</button>
+        <div id="loginErr" class="err-text"></div>
+        <a class="portal-back-link"
+          href="./index.html"
+          target="_top">🏫 ឬត្រឡប់ទៅ School Portal</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="appView" class="container hidden">
+    <section id="view-entry" class="view"></section>
+    <section id="view-summary" class="view hidden"></section>
+    <section id="view-workshops" class="view hidden"></section>
+  </div>
+
+  <div id="modal" class="modal-bg hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle"></h3>
+        <button class="btn-close" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody"></div>
+      <div id="modalFoot" class="modal-foot"></div>
+    </div>
+  </div>
+
+  <script>
+const A = {
+  pin: "", user: null, subjects: [], totalFull: 150, students: [], generations: [],
+  tab: "entry",
+  entryFilter: { gen: "", grp: "ALL", sem: "S1" },
+  entryRows: [],
+  sumFilter: { gen: "", grp: "ALL" },
+  workshops: []
+};
+
+function esc(v) {
+  return String(v === undefined || v === null ? "" : v)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function toast(msg, ms) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.style.display = "block";
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => { el.style.display = "none"; }, ms || 3800);
+}
+
+const SELF_APP_URL = "./scores.html";
+function isNetErrMsg(msg) {
+  return /HTTP 0|NetworkError|Connection failure|Failed to fetch|TIMEOUT|timed out|ScriptError/i.test(String(msg || ""));
+}
+function reloadBtnHtml() {
+  return '<div style="margin-top:8px"><a href="' + SELF_APP_URL + '" target="_top" style="display:inline-block;padding:8px 14px;background:#0f766e;color:#fff;text-decoration:none;border-radius:9px;font-size:12.5px;font-weight:700">🔄 ផ្ទុកទំព័រឡើងវិញ (Reload)</a></div>';
+}
+function gasCallWithRetry(invoker, onOk, onFailCb, opts) {
+  opts = opts || {};
+  var maxRetries = opts.retries != null ? opts.retries : 2;
+  var timeoutMs = opts.timeoutMs || 20000;
+  var attempt = 0;
+  function runOne() {
+    attempt++;
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      handleErr({ message: "TIMEOUT: ការតភ្ជាប់អ៊ីនធឺណិតយឺតពេក" });
+    }, timeoutMs);
+    function handleErr(e) {
+      var msg = (e && e.message) ? e.message : String(e || "NetworkError");
+      if (attempt <= maxRetries && isNetErrMsg(msg)) {
+        if (opts.onRetry) opts.onRetry(attempt, maxRetries);
+        setTimeout(runOne, 900);
+        return;
+      }
+      onFailCb({ message: msg, isNet: isNetErrMsg(msg) });
+    }
+    try {
+      invoker(
+        function (res) { if (settled) return; settled = true; clearTimeout(timer); onOk(res); },
+        function (e)   { if (settled) return; settled = true; clearTimeout(timer); handleErr(e); }
+      );
+    } catch (ex) {
+      if (!settled) { settled = true; clearTimeout(timer); handleErr(ex); }
+    }
+  }
+  runOne();
+}
+function onFail(e) {
+  const msg = e && e.message ? e.message : String(e || "");
+  toast(isNetErrMsg(msg) ? "⚠️ អ៊ីនធឺណិតលើទូរស័ព្ទមានបញ្ហា (HTTP 0) — សូមសាកល្បងម្ដងទៀត ឬ Refresh ទំព័រ!" : ("❌ " + msg), 5500);
+}
+function openModal(t, b, f) {
+  document.getElementById("modalTitle").textContent = t;
+  document.getElementById("modalBody").innerHTML = b;
+  document.getElementById("modalFoot").innerHTML = f || "";
+  document.getElementById("modal").classList.remove("hidden");
+}
+function closeModal() { document.getElementById("modal").classList.add("hidden"); }
+
+function mentionOf(avg) {
+  if (avg === null || avg === "" || isNaN(avg)) return { kh: "-", en: "-", cls: "p-gray" };
+  if (avg >= 90) return { kh: "ល្អប្រសើរ", en: "Excellent", cls: "p-green" };
+  if (avg >= 80) return { kh: "ល្អណាស់", en: "Very Good", cls: "p-green" };
+  if (avg >= 70) return { kh: "ល្អ", en: "Good", cls: "p-blue" };
+  if (avg >= 60) return { kh: "ល្អបង្គួរ", en: "Fair", cls: "p-amber" };
+  if (avg >= 50) return { kh: "មធ្យម", en: "Medium", cls: "p-amber" };
+  return { kh: "ធ្លាក់", en: "Failed", cls: "p-red" };
+}
+
+const PORTAL_GATE_URL = "./index.html";
+let LOGIN_MODE = "pin";
+
+function ssoSaveToken(tk, remember) {
+  if (!tk || String(tk).indexOf("tk_") !== 0) return;
+  try { sessionStorage.setItem("db_sso_token", tk); } catch (e) {}
+  try {
+    if (remember) localStorage.setItem("db_sso_token", tk);
+    else localStorage.removeItem("db_sso_token");
+  } catch (e) {}
+}
+function ssoClearToken() {
+  try { sessionStorage.removeItem("db_sso_token"); } catch (e) {}
+  try { localStorage.removeItem("db_sso_token"); } catch (e) {}
+}
+function ssoReadStoredToken() {
+  var tk = (window.INITIAL_SSO_TOKEN || "").trim();
+  if (tk && tk.indexOf("tk_") === 0) return tk;
+  try { tk = (sessionStorage.getItem("db_sso_token") || "").trim(); } catch (e) { tk = ""; }
+  if (tk && tk.indexOf("tk_") === 0) return tk;
+  try { tk = (localStorage.getItem("db_sso_token") || "").trim(); } catch (e) { tk = ""; }
+  return (tk && tk.indexOf("tk_") === 0) ? tk : "";
+}
+function ssoCleanUrl() {
+  try {
+    if (typeof google !== "undefined" && google.script && google.script.history && google.script.history.replace) {
+      google.script.history.replace(null, {}, "");
+    }
+  } catch (e) {}
+}
+
+function setLoginMode(m) {
+  LOGIN_MODE = m;
+  document.getElementById("lmPin").classList.toggle("active", m === "pin");
+  document.getElementById("lmUser").classList.toggle("active", m === "user");
+  document.getElementById("boxPin").classList.toggle("hidden", m !== "pin");
+  document.getElementById("boxUser").classList.toggle("hidden", m !== "user");
+  document.getElementById("loginErr").textContent = "";
+}
+
+function showLoginForm(msg) {
+  document.getElementById("ssoLoading").classList.add("hidden");
+  document.getElementById("ssoLoginBox").classList.remove("hidden");
+  document.getElementById("loginView").classList.remove("hidden");
+  document.getElementById("appView").classList.add("hidden");
+  document.getElementById("tabs").classList.add("hidden");
+  document.getElementById("btnLogout").classList.add("hidden");
+  document.getElementById("ssoNav").classList.add("hidden");
+  document.getElementById("loginErr").textContent = msg || "";
+}
+
+function renderSsoNav(nav, user) {
+  const el = document.getElementById("ssoNav");
+  if (!el) return;
+  let list = Array.isArray(nav) ? nav.slice() : [];
+  if (!list.length) {
+    list = [{ id: "portal", label: "🏫 Portal & Docs", url: PORTAL_GATE_URL, active: false }];
+  }
+  el.innerHTML = '<span class="sso-nav-lbl">🧭 ម៉ូឌុល៖</span>' + list.map(n =>
+    '<a class="sso-link' + (n.active ? " active" : "") + '" href="' + esc(n.url) + '" target="_top">' + n.label + '</a>'
+  ).join("") +
+    '<span class="sso-user-chip">👤 ' + esc((user && user.staffName) || "") + '</span>' +
+    '<button type="button" class="sso-out-mini" onclick="logout()">🚪 ចាកចេញ</button>';
+  el.classList.remove("hidden");
+}
+
+function runAcadBootstrap(cred, silent) {
+  const errEl = document.getElementById("loginErr");
+  const btn = document.getElementById("btnLogin");
+  errEl.textContent = "";
+  if (silent) {
+    document.getElementById("ssoLoading").classList.remove("hidden");
+    document.getElementById("ssoLoginBox").classList.add("hidden");
+  } else {
+    btn.disabled = true; btn.textContent = "⏳ កំពុងចូលប្រព័ន្ធ...";
+  }
+  gasCallWithRetry(
+    function (ok, fail) { google.script.run.withSuccessHandler(ok).withFailureHandler(fail).apiAcadBootstrap(cred); },
+    function (res) {
+      btn.disabled = false; btn.textContent = "🔐 ចូលប្រព័ន្ធ (Login)";
+      A.pin = res.token || (typeof cred === "string" ? cred : (cred.token || cred.pin || ""));
+      ssoSaveToken(A.pin, !!res.remember); ssoCleanUrl();
+      A.user = res.user; A.subjects = res.subjects || [];
+      A.totalFull = res.totalFull || 150; A.students = res.students || []; A.generations = res.generations || [];
+      const defGen = A.generations.length ? A.generations[A.generations.length - 1] : "ALL";
+      A.entryFilter.gen = defGen; A.sumFilter.gen = defGen;
+
+      renderSsoNav(res.nav, res.user);
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("tabs").classList.remove("hidden");
+      document.getElementById("btnLogout").classList.remove("hidden");
+      document.getElementById("topSub").textContent = res.user.roleName + " • " + res.user.staffName;
+      switchTab("entry");
+    },
+    function (e) {
+      btn.disabled = false; btn.textContent = "🔐 ចូលប្រព័ន្ធ (Login)";
+      const msg = e && e.message ? e.message : String(e);
+      if (silent) {
+        if (!(e && e.isNet) && msg.indexOf("⛔") !== 0) { ssoClearToken(); }
+        showLoginForm(msg.indexOf("⛔") === 0 ? msg : "");
+        if (e && e.isNet) {
+          errEl.innerHTML = "⚠️ ការតភ្ជាប់លើទូរស័ព្ទត្រូវបានផ្អាក ឬទំព័រទុកចោលយូរ (HTTP 0) — សូមចុចផ្ទុកទំព័រឡើងវិញ!" + reloadBtnHtml();
+        }
+        return;
+      }
+      if (e && e.isNet) {
+        errEl.innerHTML = "⚠️ ការតភ្ជាប់លើទូរស័ព្ទត្រូវបានផ្អាក ឬទំព័រទុកចោលយូរ (HTTP 0) — សូមចុចផ្ទុកទំព័រឡើងវិញ!" + reloadBtnHtml();
+      } else {
+        errEl.textContent = msg;
+      }
+    },
+    { retries: 2, timeoutMs: 22000, onRetry: function (n, max) { if (!silent) btn.textContent = "⏳ កំពុងភ្ជាប់ម្ដងទៀត (" + n + "/" + max + ")..."; } }
+  );
+}
+
+function doLogin() {
+  const rem = !!(document.getElementById("chkRemember") && document.getElementById("chkRemember").checked);
+  if (LOGIN_MODE === "user") {
+    const u = document.getElementById("loginUser").value.trim();
+    const p = document.getElementById("loginPass").value.trim();
+    if (!u || !p) { document.getElementById("loginErr").textContent = "សូមវាយ Username និង Password!"; return; }
+    runAcadBootstrap({ username: u, password: p, remember: rem }, false);
+  } else {
+    const pin = document.getElementById("loginPin").value.trim();
+    if (!pin) { document.getElementById("loginErr").textContent = "សូមវាយលេខកូដ PIN!"; return; }
+    runAcadBootstrap({ pin: pin, remember: rem }, false);
+  }
+}
+
+function logout() {
+  const tk = A.pin;
+  ssoClearToken();
+  if (tk && String(tk).indexOf("tk_") === 0) {
+    try { google.script.run.apiSsoLogout(tk); } catch (e) {}
+  }
+  A.pin = ""; A.user = null;
+  document.getElementById("loginPin").value = "";
+  document.getElementById("topSub").textContent = "Don Bosco Academic & Score System";
+  showLoginForm("");
+}
+
+window.addEventListener("DOMContentLoaded", function () {
+  const tk = ssoReadStoredToken();
+  if (tk) { ssoCleanUrl(); runAcadBootstrap({ token: tk }, true); }
+  else { showLoginForm(""); }
+});
+
+function switchTab(id) {
+  A.tab = id;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.id === "tab-" + id));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("hidden", v.id !== "view-" + id));
+  if (id === "entry") loadEntryTab();
+  else if (id === "summary") loadSummaryTab();
+  else loadWorkshopsTab();
+}
+
+function genOptionsHtml(selected) {
+  return '<option value="ALL"' + (selected === "ALL" ? " selected" : "") + '>គ្រប់ជំនាន់</option>' +
+    A.generations.map(g => '<option value="' + esc(g) + '"' + (String(selected) === String(g) ? " selected" : "") + '>ជំនាន់ ' + esc(g) + '</option>').join("");
+}
+function grpOptionsHtml(selected) {
+  return ["ALL", "A", "B", "C"].map(g =>
+    '<option value="' + g + '"' + (selected === g ? " selected" : "") + '>' + (g === "ALL" ? "គ្រប់ក្រុម" : "ក្រុម " + g) + '</option>'
+  ).join("");
+}
+
+
+function loadEntryTab() {
+  const f = A.entryFilter;
+  const view = document.getElementById("view-entry");
+  view.innerHTML =
+    '<div class="card"><div class="toolbar">' +
+      '<div><label>🎓 ជំនាន់</label><select onchange="A.entryFilter.gen=this.value;loadEntryTab()">' + genOptionsHtml(f.gen) + '</select></div>' +
+      '<div><label>👥 ក្រុម</label><select onchange="A.entryFilter.grp=this.value;loadEntryTab()">' + grpOptionsHtml(f.grp) + '</select></div>' +
+      '<div><label>📅 ឆមាស</label><select onchange="A.entryFilter.sem=this.value;loadEntryTab()">' +
+        ["S1", "S2", "S3"].map(s => '<option value="' + s + '"' + (f.sem === s ? " selected" : "") + '>ឆមាសទី ' + s.slice(1) + ' (' + s + ')</option>').join("") +
+      '</select></div>' +
+      '<button class="btn btn-gray" onclick="loadEntryTab()">🔄 ទាញថ្មី</button>' +
+    '</div>' +
+    (A.user.allowedSubject !== "ALL" ? '<div style="margin-top:8px;font-size:12px;color:#1e40af;font-weight:600">🔒 សិទ្ធិបញ្ចូលពិន្ទុរបស់អ្នក៖ មុខវិជ្ជា <b>' + esc(A.user.allowedSubject) + '</b> ប៉ុណ្ណោះ</div>' : '') +
+    '</div>' +
+    '<div id="entryTableBox" class="card empty">⏳ កំពុងទាញតារាងពិន្ទុ...</div>' +
+    '<div class="save-bar"><div class="save-inner">' +
+      '<button id="btnSaveScores" class="btn btn-green" style="padding:12px 24px;font-size:15px" onclick="saveScoresNow()">💾 រក្សាទុកពិន្ទុទាំងអស់ (' + f.sem + ')</button>' +
+    '</div></div>';
+
+  google.script.run.withSuccessHandler(function (res) {
+    A.entryRows = res.students || [];
+    A.subjects = res.subjects || A.subjects;
+    A.totalFull = res.totalFull || A.totalFull;
+    renderEntryTable();
+  }).withFailureHandler(function (e) {
+    document.getElementById("entryTableBox").innerHTML = "❌ " + esc(e && e.message ? e.message : e);
+  }).apiGetScoresForEntry(A.pin, f.gen, f.grp, f.sem);
+}
+
+function canEditSubjectUi(code) {
+  if (!A.user) return false;
+  if (A.user.allowedSubject === "ALL") return true;
+  const c = String(code || "").trim().toUpperCase();
+  if (Array.isArray(A.user.allowedSubjects)) {
+    return A.user.allowedSubjects.indexOf("ALL") !== -1 || A.user.allowedSubjects.indexOf(c) !== -1;
+  }
+  return String(A.user.allowedSubject || "").split(/[,;\s]+/).map(x => x.trim().toUpperCase()).indexOf(c) !== -1;
+}
+
+function renderEntryTable() {
+  const box = document.getElementById("entryTableBox");
+  if (!A.entryRows.length) { box.className = "card empty"; box.textContent = "មិនមានសិស្សក្នុងជំនាន់/ក្រុមនេះទេ។"; return; }
+
+  const headCols = A.subjects.map(s => '<th>' + esc(s.code) + '<br><span style="font-size:10px;opacity:.85">/' + s.full + '</span></th>').join("");
+  const bodyRows = A.entryRows.map((stu, idx) => {
+    const inputs = A.subjects.map(sub => {
+      const canEditSub = canEditSubjectUi(sub.code);
+      const val = stu.scores[sub.code] !== "" && stu.scores[sub.code] !== undefined ? stu.scores[sub.code] : "";
+      return '<td><input class="sc-inp" id="sc-' + idx + '-' + sub.code + '" type="number" step="0.5" min="0" max="' + sub.full + '" value="' + esc(val) + '"' +
+        (canEditSub ? '' : ' disabled') + ' oninput="onScoreInput(' + idx + ',\'' + sub.code + '\',' + sub.full + ',this)"></td>';
+    }).join("");
+    const calc = calcRowTotals(stu.scores);
+    const mn = mentionOf(calc.avg);
+    return '<tr>' +
+      '<td>' + (idx + 1) + '</td>' +
+      '<td class="left"><div style="font-weight:700">' + esc(stu.name) + '</div><div style="font-size:11px;color:#64748b">' + esc(stu.id) + ' • ក្រុម ' + esc(stu.group) + '</div></td>' +
+      inputs +
+      '<td id="tot-' + idx + '" style="font-weight:700">' + (calc.has ? calc.total : "-") + '</td>' +
+      '<td id="avg-' + idx + '" style="font-weight:700;color:#1e3a8a">' + (calc.has ? calc.avg : "-") + '</td>' +
+      '<td id="mn-' + idx + '"><span class="pill ' + mn.cls + '">' + mn.kh + '</span></td>' +
+    '</tr>';
+  }).join("");
+
+  box.className = "tbl-wrap";
+  box.innerHTML = '<table><thead><tr><th>#</th><th class="left">ឈ្មោះសិស្ស</th>' + headCols + '<th>សរុប<br>/' + A.totalFull + '</th><th>មធ្យម<br>/100</th><th>និទ្ទេស</th></tr></thead><tbody>' + bodyRows + '</tbody></table>';
+}
+
+function calcRowTotals(sc) {
+  let sum = 0, has = false;
+  A.subjects.forEach(s => {
+    const v = sc[s.code];
+    if (v !== "" && v !== null && v !== undefined && !isNaN(Number(v))) { sum += Number(v); has = true; }
+  });
+  return { has: has, total: Math.round(sum * 100) / 100, avg: has ? Math.round((sum * 100 / A.totalFull) * 100) / 100 : null };
+}
+
+function onScoreInput(idx, code, maxVal, inp) {
+  const raw = inp.value.trim();
+  const num = Number(raw);
+  const bad = raw !== "" && (isNaN(num) || num < 0 || num > maxVal);
+  inp.classList.toggle("invalid", bad);
+  A.entryRows[idx].scores[code] = raw === "" ? "" : num;
+  const c = calcRowTotals(A.entryRows[idx].scores);
+  const mn = mentionOf(c.avg);
+  document.getElementById("tot-" + idx).textContent = c.has ? c.total : "-";
+  document.getElementById("avg-" + idx).textContent = c.has ? c.avg : "-";
+  document.getElementById("mn-" + idx).innerHTML = '<span class="pill ' + mn.cls + '">' + mn.kh + '</span>';
+}
+
+function saveScoresNow() {
+  if (document.querySelector(".sc-inp.invalid")) {
+    toast("⚠️ មានពិន្ទុលើសកំណត់ (ប្រអប់ពណ៌ក្រហម) សូមកែជាមុនសិន!", 4000);
+    return;
+  }
+  const btn = document.getElementById("btnSaveScores");
+  btn.disabled = true; btn.textContent = "⏳ កំពុងរក្សាទុកពិន្ទុ...";
+  gasCallWithRetry(
+    function (ok, fail) { google.script.run.withSuccessHandler(ok).withFailureHandler(fail).apiSaveScoresBatch(A.pin, A.entryFilter.sem, A.entryRows); },
+    function (res) {
+      btn.disabled = false; btn.textContent = "💾 រក្សាទុកពិន្ទុទាំងអស់ (" + A.entryFilter.sem + ")";
+      toast(res.message, 4500);
+    },
+    function (e) {
+      btn.disabled = false; btn.textContent = "💾 រក្សាទុកពិន្ទុទាំងអស់ (" + A.entryFilter.sem + ")";
+      onFail(e);
+    },
+    { retries: 1, timeoutMs: 22000, onRetry: function () { btn.textContent = "⏳ កំពុងព្យាយាមរក្សាទុកម្ដងទៀត..."; } }
+  );
+}
+
+
+function loadSummaryTab() {
+  const f = A.sumFilter;
+  const view = document.getElementById("view-summary");
+  view.innerHTML =
+    '<div class="card"><div class="toolbar" style="grid-template-columns:1fr 1fr auto">' +
+      '<div><label>🎓 ជំនាន់</label><select onchange="A.sumFilter.gen=this.value;loadSummaryTab()">' + genOptionsHtml(f.gen) + '</select></div>' +
+      '<div><label>👥 ក្រុម</label><select onchange="A.sumFilter.grp=this.value;loadSummaryTab()">' + grpOptionsHtml(f.grp) + '</select></div>' +
+      '<button class="btn btn-gray" onclick="loadSummaryTab()">🔄 គណនាថ្មី</button>' +
+    '</div></div>' +
+    '<div id="sumStats"></div>' +
+    '<div id="sumTableBox" class="card empty">⏳ កំពុងគណនាលទ្ធផលសរុប និងចំណាត់ថ្នាក់...</div>';
+
+  google.script.run.withSuccessHandler(function (res) {
+    const rows = res.summary || [];
+    const graded = rows.filter(r => r.overallAvg !== null);
+    const passed = graded.filter(r => r.overallAvg >= 50).length;
+    const failed = graded.length - passed;
+
+    document.getElementById("sumStats").innerHTML =
+      '<div class="stats">' +
+        '<div class="stat"><b>' + rows.length + '</b><span>សិស្សសរុប</span></div>' +
+        '<div class="stat"><b style="color:#16a34a">' + passed + '</b><span>ជាប់ (≥50)</span></div>' +
+        '<div class="stat"><b style="color:#dc2626">' + failed + '</b><span>ធ្លាក់ (&lt;50)</span></div>' +
+        '<div class="stat"><b style="color:#64748b">' + (rows.length - graded.length) + '</b><span>មិនទាន់មានពិន្ទុ</span></div>' +
+      '</div>';
+
+    const box = document.getElementById("sumTableBox");
+    if (!rows.length) { box.className = "card empty"; box.textContent = "មិនមានសិស្សឡើយ។"; return; }
+    const canSend = A.user.canManageWorkshops;
+    box.className = "tbl-wrap";
+    box.innerHTML = '<table><thead><tr><th>ចំណាត់</th><th class="left">ឈ្មោះសិស្ស</th><th>ក្រុម</th><th>ឆមាស ១</th><th>ឆមាស ២</th><th>ឆមាស ៣</th><th>មធ្យមសរុប</th><th>និទ្ទេស</th>' + (canSend ? '<th>ផ្ញើ Telegram</th>' : '') + '</tr></thead><tbody>' +
+      rows.map(r => {
+        const mn = mentionOf(r.overallAvg);
+        return '<tr>' +
+          '<td style="font-weight:700;color:#1e3a8a">' + (r.rank !== "-" ? "#" + r.rank : "-") + '</td>' +
+          '<td class="left"><div style="font-weight:700">' + esc(r.name) + '</div><div style="font-size:11px;color:#64748b">' + esc(r.id) + '</div></td>' +
+          '<td>' + esc(r.group) + '</td>' +
+          '<td>' + (r.s1Avg !== null ? r.s1Avg : "-") + '</td>' +
+          '<td>' + (r.s2Avg !== null ? r.s2Avg : "-") + '</td>' +
+          '<td>' + (r.s3Avg !== null ? r.s3Avg : "-") + '</td>' +
+          '<td style="font-weight:700;font-size:14px">' + (r.overallAvg !== null ? r.overallAvg : "-") + '</td>' +
+          '<td><span class="pill ' + mn.cls + '">' + esc(r.mentionKh) + '</span></td>' +
+          (canSend ? '<td>' + (r.overallAvg !== null ? '<button class="btn btn-teal btn-sm" onclick="sendScoreTg(\'' + esc(r.id) + '\',this)">📲 ផ្ញើសរុប</button>' : '-') + '</td>' : '') +
+        '</tr>';
+      }).join("") + '</tbody></table>';
+  }).withFailureHandler(onFail).apiGetOverallSummary(A.pin, f.gen, f.grp);
+}
+
+function sendScoreTg(sid, btn) {
+  btn.disabled = true; btn.textContent = "⏳...";
+  google.script.run.withSuccessHandler(function (res) {
+    btn.disabled = false; btn.textContent = "✅ បានផ្ញើ";
+    toast(res.message, 4000);
+  }).withFailureHandler(function (e) {
+    btn.disabled = false; btn.textContent = "📲 ផ្ញើសរុប";
+    onFail(e);
+  }).apiSendScoreToParentTelegram(A.pin, sid, "OVERALL");
+}
+
+
+function loadWorkshopsTab() {
+  const view = document.getElementById("view-workshops");
+  view.innerHTML =
+    '<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+      '<div><b>🏅 គ្រប់គ្រងវគ្គសិក្ខាសាលា (Workshops & Seminars)</b><div style="font-size:12px;color:#64748b">ទិន្នន័យនេះនឹងលោតចូលវិញ្ញាបនបត្រសិក្ខាសាលា និង CV ហាត់ការដោយស្វ័យប្រវត្តិ</div></div>' +
+      (A.user.canManageWorkshops ? '<button class="btn btn-teal" onclick="openWorkshopForm(null)">➕ បង្កើតសិក្ខាសាលាថ្មី</button>' : '') +
+    '</div>' +
+    '<div id="wsList" class="card empty">⏳ កំពុងទាញបញ្ជីវគ្គសិក្ខាសាលា...</div>';
+
+  google.script.run.withSuccessHandler(function (rows) {
+    A.workshops = rows || [];
+    const el = document.getElementById("wsList");
+    if (!A.workshops.length) { el.className = "card empty"; el.textContent = "មិនទាន់មានវគ្គសិក្ខាសាលាទេ។"; return; }
+    el.className = "";
+    el.innerHTML = A.workshops.map(w =>
+      '<div class="ws-card">' +
+        '<div>' +
+          '<div style="font-weight:700;font-size:15px">' + esc(w.Title_KH) + (w.Title_EN ? ' — <span style="color:#1e40af">' + esc(w.Title_EN) + '</span>' : '') + '</div>' +
+          '<div style="font-size:12px;color:#64748b;margin-top:3px">' + esc(w.Workshop_ID) + ' • ' + esc(w.Duration_KH) + ' (' + esc(w.Duration_EN) + ') • 📅 ' + esc(w.Start_Date) + ' → ' + esc(w.End_Date) + (w.Generation ? ' • ជំនាន់ ' + esc(w.Generation) : '') + '</div>' +
+          '<div style="margin-top:5px"><span class="pill p-blue">👥 សិស្សចូលរួម៖ ' + (w.participantCount || 0) + ' នាក់</span></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+          '<button class="btn btn-blue btn-sm" onclick="openParticipantsModal(\'' + esc(w.Workshop_ID) + '\')">👥 ជ្រើសសិស្សចូលរួម</button>' +
+          (A.user.canManageWorkshops ? '<button class="btn btn-gray btn-sm" onclick="openWorkshopForm(\'' + esc(w.Workshop_ID) + '\')">✏️ កែ</button>' : '') +
+        '</div>' +
+      '</div>'
+    ).join("");
+  }).withFailureHandler(onFail).apiListWorkshops(A.pin);
+}
+
+function openWorkshopForm(wsId) {
+  const w = wsId ? (A.workshops.find(x => x.Workshop_ID === wsId) || {}) : { Duration_KH: "២ថ្ងៃ", Duration_EN: "2-day" };
+    const inp = (id, lbl, val, type, wide) => '<div class="' + (wide ? "wide" : "") + '"><label>' + lbl + '</label><input id="ws_' + id + '" type="' + (type || "text") + '" value="' + esc(val || "") + '"></div>';
+  openModal(
+    wsId ? "✏️ កែវគ្គសិក្ខាសាលា (" + wsId + ")" : "➕ បង្កើតវគ្គសិក្ខាសាលាថ្មី",
+    '<div class="grid">' +
+      inp("Title_KH", "ចំណងជើងភាសាខ្មែរ *", w.Title_KH, "text", true) +
+      inp("Title_EN", "ចំណងជើងភាសាអង់គ្លេស *", w.Title_EN, "text", true) +
+      inp("Duration_KH", "រយៈពេល (ខ្មែរ ឧ. ២ថ្ងៃ)", w.Duration_KH) +
+      inp("Duration_EN", "រយៈពេល (EN e.g. 2-day)", w.Duration_EN) +
+      inp("Start_Date", "ថ្ងៃចាប់ផ្តើម", w.Start_Date, "date") +
+      inp("End_Date", "ថ្ងៃបញ្ចប់", w.End_Date, "date") +
+      inp("Issue_Date", "ថ្ងៃចេញវិញ្ញាបនបត្រ", w.Issue_Date, "date") +
+      inp("Generation", "ជំនាន់ (ឧ. 11)", w.Generation) +
+      inp("Remarks", "កំណត់ចំណាំ", w.Remarks, "text", true) +
+    '</div>',
+    '<button class="btn btn-gray" onclick="closeModal()">បោះបង់</button>' +
+    '<button class="btn btn-green" id="btnSaveWs" onclick="saveWorkshop(\'' + esc(wsId || "") + '\')">💾 រក្សាទុក</button>'
+  );
+}
+
+function saveWorkshop(wsId) {
+  const keys = ["Title_KH", "Title_EN", "Duration_KH", "Duration_EN", "Start_Date", "End_Date", "Issue_Date", "Generation", "Remarks"];
+  const rec = wsId ? { Workshop_ID: wsId } : {};
+  keys.forEach(k => { rec[k] = document.getElementById("ws_" + k).value.trim(); });
+  const btn = document.getElementById("btnSaveWs");
+  btn.disabled = true; btn.textContent = "⏳...";
+  google.script.run.withSuccessHandler(function (res) {
+    toast(res.message); closeModal(); loadWorkshopsTab();
+  }).withFailureHandler(function (e) { btn.disabled = false; btn.textContent = "💾 រក្សាទុក"; onFail(e); }).apiSaveWorkshop(A.pin, rec);
+}
+
+let wsPickState = { wsId: "", selected: {} };
+function openParticipantsModal(wsId) {
+  const w = A.workshops.find(x => x.Workshop_ID === wsId) || { Title_KH: wsId };
+  wsPickState = { wsId: wsId, selected: {} };
+  openModal("👥 សិស្សចូលរួម៖ " + (w.Title_KH || w.Title_EN), '<div class="empty">⏳ កំពុងទាញបញ្ជីសិស្ស...</div>', "");
+
+  google.script.run.withSuccessHandler(function (res) {
+    (res.studentIds || []).forEach(id => { wsPickState.selected[id] = true; });
+    const defGen = w.Generation || (A.generations.length ? A.generations[A.generations.length - 1] : "ALL");
+    const body =
+      '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end">' +
+        '<div><label>ជំនាន់</label><select id="wpGen" onchange="renderWsPickList()">' + genOptionsHtml(defGen) + '</select></div>' +
+        '<div><label>ក្រុម</label><select id="wpGrp" onchange="renderWsPickList()">' + grpOptionsHtml("ALL") + '</select></div>' +
+        '<button class="btn btn-gray btn-sm" onclick="toggleAllWsPick()">☑️ ធីកទាំងអស់</button>' +
+      '</div>' +
+      '<div id="wpList" class="chk-list"></div>';
+    openModal(
+      "👥 សិស្សចូលរួម៖ " + (w.Title_KH || w.Title_EN),
+      body,
+      '<button class="btn btn-gray" onclick="closeModal()">បិទ</button>' +
+      (A.user.canManageWorkshops ? '<button class="btn btn-green" id="btnSaveWp" onclick="saveWsParticipants()">💾 រក្សាទុកសិស្សចូលរួម</button>' : '')
+    );
+    renderWsPickList();
+  }).withFailureHandler(onFail).apiGetWorkshopParticipants(A.pin, wsId);
+}
+
+function getFilteredWpStudents() {
+  const g = document.getElementById("wpGen").value;
+  const grp = document.getElementById("wpGrp").value;
+  return A.students.filter(s =>
+    (s.status === "Active" || s.status === "Graduated") &&
+    (g === "ALL" || String(s.gen) === g) &&
+    (grp === "ALL" || s.group === grp)
+  );
+}
+
+function renderWsPickList() {
+  const list = getFilteredWpStudents();
+  const box = document.getElementById("wpList");
+  if (!list.length) { box.innerHTML = '<div class="empty">មិនមានសិស្សទេ</div>'; return; }
+  box.innerHTML = list.map(s => {
+    const idU = s.id.toUpperCase();
+    const chk = wsPickState.selected[idU] ? " checked" : "";
+    return '<label class="chk-row"><input type="checkbox"' + chk + ' onchange="wsPickState.selected[\'' + esc(idU) + '\']=this.checked"><span><b>' + esc(s.kh || s.en) + '</b> (' + esc(s.id) + ') — ជំនាន់ ' + esc(s.gen || "-") + ' • ក្រុម ' + esc(s.group || "-") + '</span></label>';
+  }).join("");
+}
+
+function toggleAllWsPick() {
+  const list = getFilteredWpStudents();
+  const allOn = list.every(s => wsPickState.selected[s.id.toUpperCase()]);
+  list.forEach(s => { wsPickState.selected[s.id.toUpperCase()] = !allOn; });
+  renderWsPickList();
+}
+
+function saveWsParticipants() {
+  const ids = Object.keys(wsPickState.selected).filter(k => wsPickState.selected[k]);
+  const btn = document.getElementById("btnSaveWp");
+  btn.disabled = true; btn.textContent = "⏳ កំពុងរក្សាទុក...";
+  google.script.run.withSuccessHandler(function (res) {
+    toast(res.message); closeModal(); loadWorkshopsTab();
+  }).withFailureHandler(function (e) { btn.disabled = false; btn.textContent = "💾 រក្សាទុកសិស្សចូលរួម"; onFail(e); }).apiSaveWorkshopParticipants(A.pin, wsPickState.wsId, ids);
+}
+</script></body>
+
+</html>

@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="manifest" href="manifest.json">
+<script>window.GAS_API_URL = "https://script.google.com/macros/s/AKfycbxRZ_fmtVPn-lxm2mY5TFooWR9hiKmH1xHUDHCi8jdx5scjm2LX6wzOBIT9NnyOAaudgA/exec";</script>
+<script src="gas-bridge.js"></script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Don Bosco SMS">
+  <meta name="theme-color" content="#1e3a8a">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';document.head.appendChild(s);"></script>
+  <script>window.INITIAL_SSO_TOKEN = "";</script>
+  <style>
+  * { box-sizing: border-box; font-family: 'Kantumruy Pro', system-ui, -apple-system, sans-serif; }
+  html, body { margin: 0; max-width: 100%; overflow-x: clip; background: #f1f5f9; color: #0f172a; }
+  a { color: #2563eb; }
+  .hidden { display: none !important; }
+  .topbar { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; box-shadow: 0 2px 8px rgba(15,23,42,.15); }
+  .topbar-row { display: flex; justify-content: space-between; align-items: center; max-width: 980px; margin: 0 auto; padding: 12px 16px; gap: 8px; }
+  .title { font-size: 17px; font-weight: 700; }
+  .subtitle { font-size: 12px; opacity: .9; margin-top: 2px; }
+  .btn-ghost { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .tabs { display: flex; gap: 6px; max-width: 980px; margin: 0 auto; padding: 0 12px 10px; overflow-x: auto; }
+  .tab { background: rgba(255,255,255,.14); color: #e0e7ff; border: none; border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .tab.active { background: #fff; color: #1e3a8a; }
+  .container { max-width: 980px; margin: 14px auto; padding: 0 12px 40px; }
+  .card { background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 1px 4px rgba(15,23,42,.08); border: 1px solid #e2e8f0; margin-bottom: 12px; }
+  .login-card { max-width: 400px; margin: 40px auto; padding: 24px 20px; }
+  .login-title { margin: 0 0 14px; text-align: center; color: #1e3a8a; }
+  label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+  input, select, textarea { width: 100%; padding: 10px 11px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px; background: #fff; color: #0f172a; outline: none; }
+  textarea { resize: vertical; }
+  input:focus, select:focus, textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+  input:disabled, select:disabled, textarea:disabled { background: #f1f5f9; color: #475569; font-weight: 600; }
+  .field { margin-bottom: 12px; }
+  .btn-primary { width: 100%; background: #2563eb; color: #fff; border: none; border-radius: 11px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .btn { border: none; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn-blue { background: #2563eb; color: #fff; }
+  .btn-green { background: #16a34a; color: #fff; }
+  .btn-teal { background: #0f766e; color: #fff; }
+  .btn-red { background: #dc2626; color: #fff; }
+  .btn-amber { background: #f59e0b; color: #fff; }
+  .btn-gray { background: #e2e8f0; color: #1e293b; }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  button:disabled { opacity: .6; cursor: not-allowed; }
+  .err-text { color: #dc2626; font-size: 13px; font-weight: 600; margin-top: 8px; text-align: center; }
+  .toolbar { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; align-items: end; }
+  .toolbar.rec { grid-template-columns: 2fr 1fr auto auto; }
+  .toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f1f5f9; align-items: center; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .stat { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; text-align: center; }
+  .stat b { display: block; font-size: 20px; color: #1e3a8a; }
+  .stat span { font-size: 11px; color: #64748b; }
+  .list { display: grid; gap: 8px; }
+  .item { background: #fff; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 11px 12px; display: flex; gap: 10px; align-items: center; }
+  .item.click { cursor: pointer; }
+  .item.click:hover { border-color: #93c5fd; }
+  .item.warn { border-color: #f59e0b; background: #fffbeb; }
+  .item-main { flex: 1; min-width: 0; }
+  .item-title { font-size: 14px; font-weight: 700; }
+  .item-sub { font-size: 13px; margin-top: 2px; }
+  .item-meta { font-size: 12px; color: #64748b; margin-top: 2px; }
+  .item-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; background: #dbeafe; color: #1e40af; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; overflow: hidden; position: relative; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+  .avatar.lg { width: 84px; height: 84px; font-size: 26px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; vertical-align: middle; }
+  .p-green { background: #dcfce7; color: #166534; }
+  .p-amber { background: #fef3c7; color: #92400e; }
+  .p-red { background: #fee2e2; color: #991b1b; }
+  .p-blue { background: #dbeafe; color: #1e40af; }
+  .p-gray { background: #f1f5f9; color: #475569; }
+  .rooms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .room { border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; }
+  .room.full { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+  .empty { text-align: center; padding: 30px 14px; color: #64748b; font-size: 14px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding: 16px 10px; overflow-y: auto; }
+  .modal-card { background: #fff; border-radius: 16px; width: 100%; max-width: 820px; padding: 16px; box-shadow: 0 12px 32px rgba(0,0,0,.25); }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+  .modal-head h3 { margin: 0; font-size: 16px; color: #1e3a8a; }
+  .btn-close { background: #f1f5f9; border: none; border-radius: 8px; padding: 5px 10px; font-size: 15px; cursor: pointer; font-weight: 700; }
+  .modal-foot { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 12px; margin-bottom: 6px; }
+  .wide, .sec-h { grid-column: 1 / -1; }
+  .sec-h { font-size: 13px; font-weight: 700; color: #1e3a8a; background: #eef2ff; border-left: 4px solid #2563eb; padding: 6px 10px; border-radius: 8px; margin-top: 6px; }
+  .kv { font-size: 13px; }
+  .kv .k { display: block; font-size: 11px; color: #64748b; }
+  .kv .v { font-weight: 600; word-break: break-word; }
+  .muted { color: #cbd5e1; }
+  .profile-head { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+  .toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 13px; font-weight: 600; z-index: 90; max-width: 92%; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.25); display: none; }
+  .upload-box { border: 2px dashed #93c5fd; border-radius: 12px; padding: 12px; background: #eff6ff; margin-top: 12px; }
+  .photo-widget { display: flex; gap: 12px; align-items: flex-start; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 10px; background: #f8fafc; }
+  .photo-prev { width: 78px; height: 92px; border-radius: 10px; border: 1.5px dashed #94a3b8; background: #e2e8f0; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; font-size: 28px; color: #64748b; }
+  .photo-prev img { width: 100%; height: 100%; object-fit: cover; }
+  .photo-ctrls { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .photo-btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .photo-note { font-size: 11.5px; color: #475569; line-height: 1.4; }
+  .imp-info { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #1e3a8a; margin-bottom: 10px; line-height: 1.55; }
+  .imp-drop { border: 2px dashed #60a5fa; border-radius: 12px; padding: 16px; text-align: center; background: #f8fafc; margin-bottom: 10px; }
+  .imp-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .imp-tbl-wrap { max-height: 310px; overflow: auto; border: 1px solid #e2e8f0; border-radius: 10px; }
+  .imp-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .imp-tbl th { position: sticky; top: 0; background: #1e3a8a; color: #fff; padding: 6px 8px; text-align: left; white-space: nowrap; }
+  .imp-tbl td { padding: 5px 8px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+  .imp-tbl tr.row-err { background: #fef2f2; color: #991b1b; }
+  .imp-tbl tr.row-warn { background: #fffbeb; }
+  .imp-tbl input[type="checkbox"] { width: auto; margin: 0; }
+  @media (max-width: 680px) {
+    .toolbar, .toolbar.rec { grid-template-columns: 1fr 1fr; }
+    .toolbar .search { grid-column: 1 / -1; }
+    .grid { grid-template-columns: 1fr; }
+    .item { flex-wrap: wrap; }
+    .item-actions { width: 100%; justify-content: flex-start; }
+    .photo-widget { flex-direction: column; align-items: stretch; }
+    .photo-prev { width: 84px; height: 96px; }
+  }
+
+   
+  .sso-nav { position: sticky; top: 0; z-index: 65; min-height: 44px; background: #0b1530; padding: 7px 14px; display: flex; gap: 6px; overflow-x: auto; align-items: center; border-bottom: 2px solid #2563eb; box-shadow: 0 2px 10px rgba(15,23,42,.35); -webkit-overflow-scrolling: touch; }
+  .sso-nav-lbl { color: #93c5fd; font-size: 11.5px; font-weight: 700; white-space: nowrap; padding-right: 4px; }
+  .sso-link { color: #e2e8f0; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.14); text-decoration: none; font-size: 12.5px; font-weight: 600; padding: 5px 12px; border-radius: 99px; white-space: nowrap; transition: background .15s, color .15s; flex-shrink: 0; }
+  .sso-link:hover { background: rgba(255,255,255,.2); color: #fff; }
+  .sso-link.active { background: #2563eb; border-color: #60a5fa; color: #fff; box-shadow: 0 2px 8px rgba(37,99,235,.4); }
+  .sso-user-chip { margin-left: auto; font-size: 11.5px; color: #cbd5e1; white-space: nowrap; padding-left: 10px; flex-shrink: 0; }
+  .sso-out-mini { background: rgba(239,68,68,.22); color: #fecaca; border: 1px solid rgba(248,113,113,.35); padding: 4px 10px; border-radius: 99px; font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+  .sso-out-mini:hover { background: #dc2626; color: #fff; }
+  .sso-gate-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff !important; text-decoration: none; border-radius: 12px; padding: 13px 16px; font-size: 15px; font-weight: 700; box-shadow: 0 6px 18px rgba(37,99,235,.28); }
+  .sso-gate-btn:hover { opacity: .94; }
+  @media (max-width: 640px) { .sso-nav-lbl { display: none; } }
+  .login-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 12px; background: #f1f5f9; padding: 4px; border-radius: 10px; }
+  .lm-btn { border: none; background: transparent; padding: 8px; border-radius: 7px; font-family: inherit; font-size: 12.5px; font-weight: 700; color: #475569; cursor: pointer; }
+  .lm-btn.active { background: #1e3a8a; color: #fff; }
+  .pin-input { width: 100%; font-size: 24px; letter-spacing: 8px; text-align: center; padding: 12px; border: 2px solid #cbd5e1; border-radius: 10px; margin: 4px 0 12px; }
+  .pin-input:focus { outline: none; border-color: #2563eb; }
+  .portal-back-link { display: inline-block; margin-top: 12px; font-size: 12.5px; font-weight: 600; color: #1e3a8a; text-decoration: none; }
+  .portal-back-link:hover { text-decoration: underline; }
+</style></head>
+<body>
+  <nav id="ssoNav" class="sso-nav hidden"></nav>
+  <div class="topbar">
+    <div class="topbar-row">
+      <div>
+        <div class="title">🎓 ប្រព័ន្ធគ្រប់គ្រងប្រវត្តិសិស្ស</div>
+        <div class="subtitle" id="topSub">Don Bosco Student Profile Manager</div>
+      </div>
+      <button id="btnLogout" class="btn-ghost hidden" onclick="logout()">ចាកចេញ</button>
+    </div>
+    <nav id="tabs" class="tabs hidden"></nav>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="loginView" class="container">
+    <div class="card login-card" style="text-align:center">
+      <div id="ssoLoading" class="hidden">
+        <div style="font-size:40px;margin-bottom:8px">⏳</div>
+        <h3 style="margin:0 0 6px;color:#1e3a8a">កំពុងចូលប្រព័ន្ធដោយស្វ័យប្រវត្តិ...</h3>
+        <div style="font-size:13px;color:#64748b">Don Bosco Single Sign-On</div>
+      </div>
+      <div id="ssoLoginBox">
+        <img src="logo.png" alt="Don Bosco Logo" style="width:72px;height:72px;border-radius:50%;object-fit:cover;background:#fff;padding:3px;border:2px solid #dbeafe;box-shadow:0 4px 12px rgba(30,58,138,.16);margin-bottom:8px">
+        <h3 style="margin:0 0 4px;color:#1e3a8a">ចូលប្រព័ន្ធ ប្រវត្តិសិស្ស</h3>
+        <div style="font-size:12.5px;color:#64748b;margin-bottom:10px">ប្រើលេខ PIN ឬ Username + Password រួមតែ ១ (Smart SSO)</div>
+        <div class="login-modes">
+          <button type="button" class="lm-btn active" id="lmPin" onclick="setLoginMode('pin')">🔢 លេខ PIN តែ ១</button>
+          <button type="button" class="lm-btn" id="lmUser" onclick="setLoginMode('user')">👤 Username + Pass</button>
+        </div>
+        <div id="boxPin">
+          <input id="loginPin" class="pin-input" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="••••••" onkeydown="if(event.key==='Enter') doLogin()">
+        </div>
+        <div id="boxUser" class="hidden" style="text-align:left">
+          <div class="field"><label for="loginUser">Username</label><input id="loginUser" type="text" autocomplete="username" placeholder="បញ្ចូល Username..." onkeydown="if(event.key==='Enter') doLogin()"></div>
+          <div class="field"><label for="loginPass">Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="ពាក្យសម្ងាត់..." onkeydown="if(event.key==='Enter') doLogin()"></div>
+        </div>
+        <label style="display:flex;align-items:flex-start;gap:8px;text-align:left;margin:10px 0 12px;padding:9px 11px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;cursor:pointer;font-size:12.5px;color:#334155">
+          <input id="chkRemember" type="checkbox" checked style="width:17px;height:17px;margin-top:2px;accent-color:#1e3a8a;flex-shrink:0;cursor:pointer">
+          <span><b style="color:#1e3a8a">ចងចាំឧបករណ៍នេះ</b> <span style="color:#64748b">(គ្រូ ៣០ ថ្ងៃ • Admin/Director ៧ ថ្ងៃ)</span><br><span style="font-size:11.5px;color:#64748b">ធីកលើទូរស័ព្ទ/កុំព្យូទ័រផ្ទាល់ខ្លួន • ដកធីកលើកុំព្យូទ័រប្រើរួម</span></span>
+        </label>
+        <button id="btnLogin" class="btn-primary" onclick="doLogin()">🔐 ចូលប្រព័ន្ធ (Login)</button>
+        <div id="loginErr" class="err-text"></div>
+        <a class="portal-back-link" href="./index.html">🏫 ឬត្រឡប់ទៅ School Portal</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="appView" class="container hidden">
+    <section id="view-profile" class="view hidden"></section>
+    <section id="view-boarders" class="view hidden"></section>
+    <section id="view-supports" class="view hidden"></section>
+    <section id="view-internships" class="view hidden"></section>
+  </div>
+
+  <div id="modal" class="modal-bg hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle"></h3>
+        <button class="btn-close" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody"></div>
+      <div id="modalFoot" class="modal-foot"></div>
+    </div>
+  </div>
+
+  <datalist id="dlStudents"></datalist>
+  <datalist id="dlRooms"></datalist>
+
+  <script>
+const S = {
+  pin: "",
+  user: null,
+  students: [],
+  rooms: [],
+  nextSeq: 1,
+  lookups: { skills: [], groups: [], levels: ["1","2","3","4","5","6","7","8","9","10","11","12"], generations: [] },
+  activeTab: "",
+  records: { boarders: null, supports: null, internships: null },
+  filters: {
+    profile: { q: "", gen: "ALL", grp: "ALL", st: "Active" },
+    boarders: { q: "", st: "Active" },
+    supports: { q: "", st: "ALL" },
+    internships: { q: "", st: "ALL" }
+  }
+};
+
+const EDU_LEVELS = ["1","2","3","4","5","6","7","8","9","10","11","12"];
+let PENDING_PHOTO = null;
+
+const TABS_META = [
+  { id: "profile",     label: "👤 ប្រវត្តិសិស្ស" },
+  { id: "boarders",    label: "🏠 អន្តេវាសិកដ្ឋាន" },
+  { id: "supports",    label: "🤝 ការឧបត្ថម្ភ" },
+  { id: "internships", label: "🏭 ហាត់ការ" }
+];
+
+function esc(v) {
+  return String(v === undefined || v === null ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function toast(msg, ms) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(() => { el.style.display = "none"; }, ms || 3800);
+}
+
+const SELF_APP_URL = "./profile.html";
+function isNetErrMsg(msg) {
+  return /HTTP 0|NetworkError|Connection failure|Failed to fetch|TIMEOUT|timed out|ScriptError/i.test(String(msg || ""));
+}
+function reloadBtnHtml() {
+  return '<div style="margin-top:8px"><a href="' + SELF_APP_URL + '" target="_top" style="display:inline-block;padding:8px 14px;background:#0f766e;color:#fff;text-decoration:none;border-radius:9px;font-size:12.5px;font-weight:700">🔄 ផ្ទុកទំព័រឡើងវិញ (Reload)</a></div>';
+}
+function gasCallWithRetry(invoker, onOk, onFailCb, opts) {
+  opts = opts || {};
+  var maxRetries = opts.retries != null ? opts.retries : 2;
+  var timeoutMs = opts.timeoutMs || 20000;
+  var attempt = 0;
+  function runOne() {
+    attempt++;
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      handleErr({ message: "TIMEOUT: ការតភ្ជាប់អ៊ីនធឺណិតយឺតពេក" });
+    }, timeoutMs);
+    function handleErr(e) {
+      var msg = (e && e.message) ? e.message : String(e || "NetworkError");
+      if (attempt <= maxRetries && isNetErrMsg(msg)) {
+        if (opts.onRetry) opts.onRetry(attempt, maxRetries);
+        setTimeout(runOne, 900);
+        return;
+      }
+      onFailCb({ message: msg, isNet: isNetErrMsg(msg) });
+    }
+    try {
+      invoker(
+        function (res) { if (settled) return; settled = true; clearTimeout(timer); onOk(res); },
+        function (e)   { if (settled) return; settled = true; clearTimeout(timer); handleErr(e); }
+      );
+    } catch (ex) {
+      if (!settled) { settled = true; clearTimeout(timer); handleErr(ex); }
+    }
+  }
+  runOne();
+}
+function onFail(err) {
+  const msg = err && err.message ? err.message : String(err || "");
+  toast(isNetErrMsg(msg) ? "⚠️ អ៊ីនធឺណិតលើទូរស័ព្ទមានបញ្ហា (HTTP 0) — សូមសាកល្បងម្ដងទៀត ឬ Refresh ទំព័រ!" : ("❌ " + msg), 5500);
+}
+
+function canEdit(mod) {
+  return S.user && S.user.access && S.user.access[mod] === "edit";
+}
+
+function driveThumb(url) {
+  const s = String(url || "").trim();
+  if (!s) return "";
+  const m = s.match(/\/d\/([a-zA-Z0-9_-]+)/) || s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  return m ? "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w200" : s;
+}
+
+function avatarHtml(s, large) {
+  const init = (s.kh || s.en || s.id || "?").trim().charAt(0).toUpperCase();
+  const img = driveThumb(s.photo);
+  return '<div class="avatar' + (large ? " lg" : "") + '">' + esc(init) +
+    (img ? '<img src="' + esc(img) + '" onerror="this.remove()">' : "") + '</div>';
+}
+
+function statusPill(st) {
+  const map = {
+    Active: "p-green", Completed: "p-blue", Ongoing: "p-blue", Graduated: "p-blue",
+    Planned: "p-amber", Suspended: "p-amber", "Checked Out": "p-gray",
+    Inactive: "p-red", Cancelled: "p-red", Transferred: "p-gray"
+  };
+  return '<span class="pill ' + (map[st] || "p-gray") + '">' + esc(st || "-") + '</span>';
+}
+
+function openModal(title, bodyHtml, footHtml) {
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalBody").innerHTML = bodyHtml;
+  document.getElementById("modalFoot").innerHTML = footHtml || "";
+  document.getElementById("modal").classList.remove("hidden");
+}
+
+function closeModal() {
+  PENDING_PHOTO = null;
+  document.getElementById("modal").classList.add("hidden");
+}
+
+function previewAutoStudentId(gen, seqNum) {
+  const digits = String(gen === undefined || gen === null ? "" : gen).replace(/\D/g, "");
+  if (!digits) return "";
+  const n = parseInt(digits, 10);
+  if (isNaN(n) || n < 0 || n > 99) return "";
+  const gg = (n < 10 ? "0" : "") + String(n);
+  const s = String(seqNum || S.nextSeq || 1);
+  const nnnn = s.length >= 4 ? s : ("0000" + s).slice(-4);
+  return "DBSBG" + gg + nnnn;
+}
+
+const PORTAL_GATE_URL = "./index.html";
+let LOGIN_MODE = "pin";
+
+function ssoSaveToken(tk, remember) {
+  if (!tk || String(tk).indexOf("tk_") !== 0) return;
+  try { sessionStorage.setItem("db_sso_token", tk); } catch (e) {}
+  try {
+    if (remember) localStorage.setItem("db_sso_token", tk);
+    else localStorage.removeItem("db_sso_token");
+  } catch (e) {}
+}
+function ssoClearToken() {
+  try { sessionStorage.removeItem("db_sso_token"); } catch (e) {}
+  try { localStorage.removeItem("db_sso_token"); } catch (e) {}
+}
+function ssoReadStoredToken() {
+  var tk = (window.INITIAL_SSO_TOKEN || "").trim();
+  if (tk && tk.indexOf("tk_") === 0) return tk;
+  try { tk = (sessionStorage.getItem("db_sso_token") || "").trim(); } catch (e) { tk = ""; }
+  if (tk && tk.indexOf("tk_") === 0) return tk;
+  try { tk = (localStorage.getItem("db_sso_token") || "").trim(); } catch (e) { tk = ""; }
+  return (tk && tk.indexOf("tk_") === 0) ? tk : "";
+}
+function ssoCleanUrl() {
+  try {
+    if (typeof google !== "undefined" && google.script && google.script.history && google.script.history.replace) {
+      google.script.history.replace(null, {}, "");
+    }
+  } catch (e) {}
+}
+function setLoginMode(m) {
+  LOGIN_MODE = m;
+  document.getElementById("lmPin").classList.toggle("active", m === "pin");
+  document.getElementById("lmUser").classList.toggle("active", m === "user");
+  document.getElementById("boxPin").classList.toggle("hidden", m !== "pin");
+  document.getElementById("boxUser").classList.toggle("hidden", m !== "user");
+  document.getElementById("loginErr").textContent = "";
+}
+
+function showLoginForm(msg) {
+  document.getElementById("ssoLoading").classList.add("hidden");
+  document.getElementById("ssoLoginBox").classList.remove("hidden");
+  document.getElementById("loginView").classList.remove("hidden");
+  document.getElementById("appView").classList.add("hidden");
+  document.getElementById("tabs").classList.add("hidden");
+  document.getElementById("btnLogout").classList.add("hidden");
+  document.getElementById("ssoNav").classList.add("hidden");
+  document.getElementById("loginErr").textContent = msg || "";
+}
+
+function renderSsoNav(nav, user) {
+  const el = document.getElementById("ssoNav");
+  if (!el) return;
+  let list = Array.isArray(nav) ? nav.slice() : [];
+  if (!list.length) {
+    list = [{ id: "portal", label: "🏫 Portal & Docs", url: PORTAL_GATE_URL, active: false }];
+  }
+  el.innerHTML = '<span class="sso-nav-lbl">🧭 ម៉ូឌុល៖</span>' + list.map(n =>
+    '<a class="sso-link' + (n.active ? " active" : "") + '" href="' + esc(n.url) + '" target="_top">' + n.label + '</a>'
+  ).join("") +
+    '<span class="sso-user-chip">👤 ' + esc((user && user.staffName) || "") + '</span>' +
+    '<button type="button" class="sso-out-mini" onclick="logout()">🚪 ចាកចេញ</button>';
+  el.classList.remove("hidden");
+}
+
+function runBootstrap(cred, silent) {
+  const errEl = document.getElementById("loginErr");
+  const btn = document.getElementById("btnLogin");
+  errEl.textContent = "";
+  if (silent) {
+    document.getElementById("ssoLoading").classList.remove("hidden");
+    document.getElementById("ssoLoginBox").classList.add("hidden");
+  } else {
+    btn.disabled = true; btn.textContent = "⏳ កំពុងចូលប្រព័ន្ធ...";
+  }
+  gasCallWithRetry(
+    function (ok, fail) { google.script.run.withSuccessHandler(ok).withFailureHandler(fail).apiBootstrap(cred); },
+    function (res) {
+      btn.disabled = false; btn.textContent = "🔐 ចូលប្រព័ន្ធ (Login)";
+      S.pin = res.token || (typeof cred === "string" ? cred : (cred.token || cred.pin || ""));
+      ssoSaveToken(S.pin, !!res.remember); ssoCleanUrl();
+      S.user = res.user;
+      S.students = res.students || [];
+      S.rooms = res.rooms || [];
+      S.nextSeq = Number(res.nextSeq) || (S.students.length + 1);
+      S.lookups = res.lookups || { skills: [], groups: [], levels: EDU_LEVELS.slice(), generations: [] };
+      S.lookups.levels = EDU_LEVELS.slice();
+      S.records = { boarders: null, supports: null, internships: null };
+
+      renderSsoNav(res.nav, res.user);
+      populateDatalists();
+      buildTabs();
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("tabs").classList.remove("hidden");
+      document.getElementById("btnLogout").classList.remove("hidden");
+      document.getElementById("topSub").textContent = res.user.roleName + " • " + res.user.staffName;
+
+      const first = TABS_META.find(t => res.user.access[t.id]);
+      if (first) switchTab(first.id);
+    },
+    function (e) {
+      btn.disabled = false; btn.textContent = "🔐 ចូលប្រព័ន្ធ (Login)";
+      const msg = e && e.message ? e.message : String(e);
+      if (silent) {
+        if (!(e && e.isNet) && msg.indexOf("⛔") !== 0) { ssoClearToken(); }
+        showLoginForm(msg.indexOf("⛔") === 0 ? msg : "");
+        if (e && e.isNet) {
+          errEl.innerHTML = "⚠️ ការតភ្ជាប់លើទូរស័ព្ទត្រូវបានផ្អាក ឬទំព័រទុកចោលយូរ (HTTP 0) — សូមចុចផ្ទុកទំព័រឡើងវិញ!" + reloadBtnHtml();
+        }
+        return;
+      }
+      if (e && e.isNet) {
+        errEl.innerHTML = "⚠️ ការតភ្ជាប់លើទូរស័ព្ទត្រូវបានផ្អាក ឬទំព័រទុកចោលយូរ (HTTP 0) — សូមចុចផ្ទុកទំព័រឡើងវិញ!" + reloadBtnHtml();
+      } else {
+        errEl.textContent = msg;
+      }
+    },
+    { retries: 2, timeoutMs: 22000, onRetry: function (n, max) { if (!silent) btn.textContent = "⏳ កំពុងភ្ជាប់ម្ដងទៀត (" + n + "/" + max + ")..."; } }
+  );
+}
+
+function doLogin() {
+  const rem = !!(document.getElementById("chkRemember") && document.getElementById("chkRemember").checked);
+  if (LOGIN_MODE === "user") {
+    const u = document.getElementById("loginUser").value.trim();
+    const p = document.getElementById("loginPass").value.trim();
+    if (!u || !p) { document.getElementById("loginErr").textContent = "សូមវាយ Username និង Password!"; return; }
+    runBootstrap({ username: u, password: p, remember: rem }, false);
+  } else {
+    const pin = document.getElementById("loginPin").value.trim();
+    if (!pin) { document.getElementById("loginErr").textContent = "សូមវាយលេខកូដ PIN!"; return; }
+    runBootstrap({ pin: pin, remember: rem }, false);
+  }
+}
+
+function logout() {
+  const tk = S.pin;
+  ssoClearToken();
+  if (tk && String(tk).indexOf("tk_") === 0) {
+    try { google.script.run.apiSsoLogout(tk); } catch (e) {}
+  }
+  S.pin = ""; S.user = null; S.students = []; S.records = { boarders: null, supports: null, internships: null };
+  document.getElementById("loginPin").value = "";
+  document.getElementById("topSub").textContent = "Don Bosco Student Profile Manager";
+  showLoginForm("");
+}
+
+window.addEventListener("DOMContentLoaded", function () {
+  const tk = ssoReadStoredToken();
+  if (tk) { ssoCleanUrl(); runBootstrap({ token: tk }, true); }
+  else { showLoginForm(""); }
+});
+
+function refreshBootstrap(cb) {
+  google.script.run.withSuccessHandler(function (res) {
+    S.students = res.students || [];
+    S.rooms = res.rooms || [];
+    S.nextSeq = Number(res.nextSeq) || (S.students.length + 1);
+    S.lookups = res.lookups || S.lookups;
+    S.lookups.levels = EDU_LEVELS.slice();
+    populateDatalists();
+    if (cb) cb();
+  }).withFailureHandler(onFail).apiBootstrap(S.pin);
+}
+
+function populateDatalists() {
+  document.getElementById("dlStudents").innerHTML = S.students.map(s =>
+    '<option value="' + esc(s.id) + '">' + esc((s.kh || s.en) + (s.gen ? " • ជំនាន់ " + s.gen : "") + " [" + s.status + "]") + '</option>'
+  ).join("");
+  document.getElementById("dlRooms").innerHTML = S.rooms.map(r =>
+    '<option value="' + esc(r.Room_No) + '">' + esc((r.Building || "") + " (គ្រែ " + (r.Capacity || "-") + ")") + '</option>'
+  ).join("");
+}
+
+function buildTabs() {
+  const nav = document.getElementById("tabs");
+  nav.innerHTML = TABS_META
+    .filter(t => S.user.access[t.id])
+    .map(t => '<button class="tab" id="tab-' + t.id + '" onclick="switchTab(\'' + t.id + '\')">' + t.label + '</button>')
+    .join("");
+}
+
+function switchTab(id) {
+  S.activeTab = id;
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.id === "tab-" + id));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("hidden", v.id !== "view-" + id));
+  if (id === "profile") renderProfileTab();
+  else loadRecordsTab(id);
+}
+
+
+function renderProfileTab() {
+  const f = S.filters.profile;
+  const total = S.students.length;
+  const active = S.students.filter(s => s.status === "Active").length;
+  const boarders = S.students.filter(s => s.status === "Active" && String(s.boarder || "").toLowerCase().indexOf("boarder") !== -1).length;
+  const grad = S.students.filter(s => s.status === "Graduated").length;
+
+  const genOpts = '<option value="ALL">គ្រប់ជំនាន់</option>' + S.lookups.generations.map(g =>
+    '<option value="' + esc(g) + '"' + (f.gen === String(g) ? " selected" : "") + '>ជំនាន់ ' + esc(g) + '</option>'
+  ).join("");
+  const grpOpts = '<option value="ALL">គ្រប់ក្រុម</option>' + ["A", "B", "C"].map(g =>
+    '<option value="' + g + '"' + (f.grp === g ? " selected" : "") + '>ក្រុម ' + g + '</option>'
+  ).join("");
+  const stOpts = ["ALL", "Active", "Graduated", "Inactive", "Transferred"].map(st =>
+    '<option value="' + st + '"' + (f.st === st ? " selected" : "") + '>' + (st === "ALL" ? "គ្រប់ស្ថានភាព" : st) + '</option>'
+  ).join("");
+
+  const actionsHtml = canEdit("profile")
+    ? '<div class="toolbar-actions">' +
+        '<button class="btn btn-teal" onclick="openProfileForm(null)">➕ សិស្សថ្មី</button>' +
+        '<button class="btn btn-blue" onclick="openImportExcelModal()">📤 Import Excel</button>' +
+        '<button class="btn btn-green" onclick="downloadStudentExcelTemplate()">📥 ទាញយកគម្រូ Excel (.xlsx)</button>' +
+        '<span style="font-size:12px;color:#64748b;margin-left:auto">ID បន្ទាប់៖ <b>DBSBG[ជំនាន់]' + ("0000" + S.nextSeq).slice(-4) + '</b></span>' +
+      '</div>'
+    : "";
+
+  const view = document.getElementById("view-profile");
+  view.innerHTML =
+    '<div class="stats">' +
+      '<div class="stat"><b>' + total + '</b><span>សិស្សសរុប</span></div>' +
+      '<div class="stat"><b style="color:#16a34a">' + active + '</b><span>កំពុងសិក្សា (Active)</span></div>' +
+      '<div class="stat"><b style="color:#2563eb">' + boarders + '</b><span>ស្នាក់នៅអន្តេវាសិកដ្ឋាន</span></div>' +
+      '<div class="stat"><b style="color:#64748b">' + grad + '</b><span>បញ្ចប់ការសិក្សា</span></div>' +
+    '</div>' +
+    '<div class="card"><div class="toolbar">' +
+      '<div class="search"><label>🔍 ស្វែងរកសិស្ស</label><input id="pfQ" value="' + esc(f.q) + '" placeholder="ឈ្មោះ, Student ID, លេខទូរស័ព្ទ..." oninput="S.filters.profile.q=this.value;renderProfileList()"></div>' +
+      '<div><label>ជំនាន់</label><select onchange="S.filters.profile.gen=this.value;renderProfileList()">' + genOpts + '</select></div>' +
+      '<div><label>ក្រុម</label><select onchange="S.filters.profile.grp=this.value;renderProfileList()">' + grpOpts + '</select></div>' +
+      '<div><label>ស្ថានភាព</label><select onchange="S.filters.profile.st=this.value;renderProfileList()">' + stOpts + '</select></div>' +
+    '</div>' + actionsHtml + '</div>' +
+    '<div id="profileList" class="list"></div>';
+  renderProfileList();
+}
+
+function renderProfileList() {
+  const f = S.filters.profile;
+  const q = f.q.trim().toLowerCase();
+  const rows = S.students.filter(s => {
+    if (f.gen !== "ALL" && String(s.gen) !== f.gen) return false;
+    if (f.grp !== "ALL" && String(s.group).toUpperCase() !== f.grp) return false;
+    if (f.st !== "ALL" && s.status !== f.st) return false;
+    if (q && (s.id + " " + s.kh + " " + s.en + " " + (s.phone || "") + " " + (s.skill || "")).toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+  const el = document.getElementById("profileList");
+  if (!rows.length) { el.innerHTML = '<div class="card empty">រកមិនឃើញសិស្សឡើយ។</div>'; return; }
+
+  el.innerHTML = rows.map(s =>
+    '<div class="item click" onclick="viewProfile(\'' + esc(s.id) + '\')">' +
+      avatarHtml(s, false) +
+      '<div class="item-main">' +
+        '<div class="item-title">' + esc(s.kh || s.en || s.id) + (s.kh && s.en ? ' <span style="font-weight:500;color:#64748b">(' + esc(s.en) + ')</span>' : "") + '</div>' +
+        '<div class="item-meta">' + esc(s.id) + ' • ជំនាន់ ' + esc(s.gen || "-") + ' • ក្រុម ' + esc(s.group || "-") + (s.skill ? ' • ' + esc(s.skill) : "") + (s.phone ? ' • 📞 ' + esc(s.phone) : "") + '</div>' +
+      '</div>' +
+      '<div class="item-actions">' + statusPill(s.status) + '</div>' +
+    '</div>'
+  ).join("");
+}
+
+function viewProfile(sid) {
+  openModal("👤 ប្រវត្តិសិស្ស " + sid, '<div class="empty">⏳ កំពុងទាញព័ត៌មានលម្អិត...</div>', "");
+  google.script.run.withSuccessHandler(function (res) {
+    const s = res.student, p = res.parents || {}, rel = res.related || {};
+    const kv = (k, v) => '<div class="kv"><span class="k">' + k + '</span><span class="v">' + (v ? esc(v) : '<span class="muted">—</span>') + '</span></div>';
+    const pob = [s.POB_Village, s.POB_Commune, s.POB_District, s.POB_Province].filter(Boolean).join(", ");
+    const add = [s.ADD_Village, s.ADD_Commune, s.ADD_District, s.ADD_Province].filter(Boolean).join(", ");
+
+    let body =
+      '<div class="profile-head">' +
+        avatarHtml({ kh: s.Khmer_Name, en: s.English_Name, id: s.Student_ID, photo: s.Photo_URL }, true) +
+        '<div>' +
+          '<div style="font-size:17px;font-weight:700">' + esc(s.Khmer_Name || s.English_Name) + '</div>' +
+          '<div style="font-size:13px;color:#475569">' + esc(s.English_Name || "") + ' • ' + esc(s.Student_ID) + '</div>' +
+          '<div style="margin-top:6px">' + statusPill(s.Student_Status) + ' <span class="pill p-blue">ជំនាន់ ' + esc(s.Generation || "-") + '</span> <span class="pill p-gray">ក្រុម ' + esc(s.Group || "-") + '</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="grid">' +
+        '<div class="sec-h">📋 ព័ត៌មានផ្ទាល់ខ្លួន និងការសិក្សា</div>' +
+        kv("ភេទ / ថ្ងៃកំណើត", [s.Gender, s.Date_of_Birth].filter(Boolean).join(" • ")) +
+        kv("ជំនាញ / កម្រិតវប្បធម៌", [s.Skill, s.Education_Level ? "ថ្នាក់ទី " + s.Education_Level : ""].filter(Boolean).join(" • ")) +
+        kv("ទូរស័ព្ទ", [s.Phone_1, s.Phone_2].filter(Boolean).join(" / ")) +
+        kv("អ៊ីមែល / បណ្តាញសង្គម", [s.Email, s.Social_Media].filter(Boolean).join(" • ")) +
+        kv("ការស្នាក់នៅ", s.Boarder_Type) +
+        kv("ស្ថានភាពគ្រួសារ", [s.Economic_Status, s.Marital_Status, s.Family_Members ? "សមាជិក " + s.Family_Members : ""].filter(Boolean).join(" • ")) +
+        '<div class="wide">' + kv("ទីកន្លែងកំណើត", pob) + '</div>' +
+        '<div class="wide">' + kv("អាសយដ្ឋានបច្ចុប្បន្ន", add) + '</div>' +
+        (s.Dropped_Out_Date || s.Dropped_Out_Reason ? '<div class="wide">' + kv("ឈប់រៀន", [s.Dropped_Out_Date, s.Dropped_Out_Reason].filter(Boolean).join(" — ")) + '</div>' : "") +
+        (s.Notes ? '<div class="wide">' + kv("កំណត់ចំណាំ", s.Notes) + '</div>' : "") +
+        '<div class="sec-h">👪 ព័ត៌មានឪពុក ម្តាយ និងអាណាព្យាបាល</div>' +
+        kv("ឪពុក / មុខរបរ", [p.Father_Name, p.Father_Occupation].filter(Boolean).join(" • ")) +
+        kv("ទូរស័ព្ទឪពុក", p.Father_Phone) +
+        kv("ម្តាយ / មុខរបរ", [p.Mother_Name, p.Mother_Occupation].filter(Boolean).join(" • ")) +
+        kv("ទូរស័ព្ទម្តាយ", p.Mother_Phone) +
+        kv("អាណាព្យាបាល / មុខរបរ", [p.Guardian_Name, p.Guardian_Occupation].filter(Boolean).join(" • ")) +
+        kv("ទូរស័ព្ទអាណាព្យាបាល", p.Guardian_Phone) +
+      '</div>';
+
+    if (rel.boarders && rel.boarders.length) {
+      body += '<div class="sec-h" style="margin-bottom:6px">🏠 ប្រវត្តិអន្តេវាសិកដ្ឋាន (' + rel.boarders.length + ')</div>' +
+        rel.boarders.map(r => '<div class="item-meta">• ' + esc(r.Boarder_ID) + ' — បន្ទប់ ' + esc(r.Room_No || "-") + ' គ្រែ ' + esc(r.Bed_No || "-") + ' (' + esc(r.Check_In_Date || "-") + ' → ' + esc(r.Check_Out_Date || "បច្ចុប្បន្ន") + ') ' + statusPill(r.Status) + '</div>').join("");
+    }
+    if (rel.supports && rel.supports.length) {
+      body += '<div class="sec-h" style="margin:8px 0 6px">🤝 ប្រវត្តិការឧបត្ថម្ភ (' + rel.supports.length + ')</div>' +
+        rel.supports.map(r => '<div class="item-meta">• ' + esc(r.Support_Type) + ' — ' + esc(r.Donor_Sponsor || "-") + ' (' + esc(r.Amount_Or_Item || "-") + ') ' + statusPill(r.Status) + '</div>').join("");
+    }
+    if (rel.internships && rel.internships.length) {
+      body += '<div class="sec-h" style="margin:8px 0 6px">🏭 ប្រវត្តិហាត់ការ (' + rel.internships.length + ')</div>' +
+        rel.internships.map(r => '<div class="item-meta">• ' + esc(r.Company_Name) + ' (' + esc(r.Start_Date || "-") + ' → ' + esc(r.End_Date || "-") + ') ' + statusPill(r.Internship_Status) + (r.Company_Cert_URL ? ' <a href="' + esc(r.Company_Cert_URL) + '" target="_blank">📎 លិខិតបញ្ជាក់</a>' : "") + '</div>').join("");
+    }
+
+    const foot = (canEdit("profile") ? '<button class="btn btn-blue" id="btnOpenEditProfile">✏️ កែប្រែប្រវត្តិ</button>' : "") +
+      '<button class="btn btn-gray" onclick="closeModal()">បិទ</button>';
+    openModal("👤 " + (s.Khmer_Name || s.English_Name) + " (" + s.Student_ID + ")", body, foot);
+    const editBtn = document.getElementById("btnOpenEditProfile");
+    if (editBtn) editBtn.onclick = function () { openProfileForm(res); };
+  }).withFailureHandler(onFail).apiGetProfile(S.pin, sid);
+}
+
+function fieldHtml(prefix, name, label, val, opts) {
+  opts = opts || {};
+  const id = prefix + "_" + name;
+  let ctrl = "";
+  if (opts.select) {
+    ctrl = '<select id="' + id + '"' + (opts.onchange ? ' onchange="' + opts.onchange + '"' : "") + '>' + opts.select.map(o => {
+      const ov = typeof o === "string" ? o : o[0];
+      const ol = typeof o === "string" ? (o || "— ជ្រើស —") : o[1];
+      return '<option value="' + esc(ov) + '"' + (String(val || "") === String(ov) ? " selected" : "") + '>' + esc(ol) + '</option>';
+    }).join("") + '</select>';
+  } else if (opts.textarea) {
+    ctrl = '<textarea id="' + id + '" rows="2">' + esc(val || "") + '</textarea>';
+  } else {
+    ctrl = '<input id="' + id + '" type="' + (opts.type || "text") + '" value="' + esc(val || "") + '"' +
+      (opts.list ? ' list="' + opts.list + '"' : "") +
+      (opts.disabled ? " disabled" : "") +
+      (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") + '>';
+  }
+  return '<div class="' + (opts.wide ? "wide" : "") + '"><label for="' + id + '">' + label + '</label>' + ctrl + '</div>';
+}
+
+function photoFieldHtml(photoUrl) {
+  const thumb = driveThumb(photoUrl);
+  return '<div class="wide">' +
+    '<label>តំណរូបថត (Google Drive Link) ឬ 📷 បញ្ចូលជារូបភាព</label>' +
+    '<div class="photo-widget">' +
+      '<div class="photo-prev" id="ps_Photo_Preview">' +
+        (thumb ? '<img src="' + esc(thumb) + '" onerror="this.parentNode.textContent=\'👤\'">' : '👤') +
+      '</div>' +
+      '<div class="photo-ctrls">' +
+        '<input id="ps_Photo_URL" type="text" value="' + esc(photoUrl || "") + '" placeholder="ជម្រើសទី ១: បិទភ្ជាប់ Google Drive Link (https://drive.google.com/file/d/...)" oninput="onPhotoLinkInput(this.value)">' +
+        '<div class="photo-btn-row">' +
+          '<input id="ps_Photo_File" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="onPhotoFilePicked(this)">' +
+          '<button type="button" class="btn btn-blue btn-sm" onclick="document.getElementById(\'ps_Photo_File\').click()">📷 ជម្រើសទី ២: ជ្រើសរូបភាព Upload ទៅ Drive</button>' +
+          '<button type="button" class="btn btn-gray btn-sm" onclick="clearStudentPhoto()">✕ លុបរូប</button>' +
+        '</div>' +
+        '<div id="ps_Photo_Status" class="photo-note">រូបភាពដែល Upload នឹងត្រូវរក្សាទុកក្នុង Google Drive (DB_Student_Photos) ហើយប្រព័ន្ធទុកតែ Google Drive Link ក្នុង Database ប៉ុណ្ណោះ។</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function onPhotoLinkInput(val) {
+  PENDING_PHOTO = null;
+  const prev = document.getElementById("ps_Photo_Preview");
+  const st = document.getElementById("ps_Photo_Status");
+  const thumb = driveThumb(val);
+  if (prev) prev.innerHTML = thumb ? '<img src="' + esc(thumb) + '" onerror="this.parentNode.textContent=\'👤\'">' : '👤';
+  if (st) st.textContent = val.trim() ? "🔗 ប្រើ Google Drive Link ផ្ទាល់" : "រូបភាពដែល Upload នឹងត្រូវរក្សាទុកក្នុង Google Drive (DB_Student_Photos) ហើយប្រព័ន្ធទុកតែ Google Drive Link ក្នុង Database ប៉ុណ្ណោះ។";
+}
+
+function clearStudentPhoto() {
+  PENDING_PHOTO = null;
+  const inp = document.getElementById("ps_Photo_URL");
+  const fi = document.getElementById("ps_Photo_File");
+  const prev = document.getElementById("ps_Photo_Preview");
+  const st = document.getElementById("ps_Photo_Status");
+  if (inp) inp.value = "";
+  if (fi) fi.value = "";
+  if (prev) prev.innerHTML = "👤";
+  if (st) st.textContent = "បានលុបរូបភាព (សូមចុច 💾 រក្សាទុក ដើម្បីអនុវត្ត)";
+}
+
+function onPhotoFilePicked(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
+    toast("⚠️ អនុញ្ញាតតែរូបភាព JPG, PNG ឬ WEBP ប៉ុណ្ណោះ!");
+    input.value = "";
+    return;
+  }
+  const st = document.getElementById("ps_Photo_Status");
+  const prev = document.getElementById("ps_Photo_Preview");
+  if (st) st.textContent = "⏳ កំពុងរៀបចំរូបភាព...";
+
+  const reader = new FileReader();
+  reader.onload = function (ev) {
+    const img = new Image();
+    img.onload = function () {
+      const maxDim = 1000;
+      let w = img.width, h = img.height;
+      if (w > maxDim || h > maxDim) {
+        if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else { w = Math.round(w * maxDim / h); h = maxDim; }
+      }
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      const outMime = (file.type === "image/png" && file.size < 350000) ? "image/png" : "image/jpeg";
+      const dataUrl = outMime === "image/png" ? cv.toDataURL("image/png") : cv.toDataURL("image/jpeg", 0.88);
+      const b64 = dataUrl.split(",")[1];
+      PENDING_PHOTO = { fileName: file.name, mimeType: outMime, base64: b64 };
+      if (prev) prev.innerHTML = '<img src="' + dataUrl + '">';
+      if (st) st.innerHTML = '<span style="color:#16a34a;font-weight:700">✅ បានជ្រើសរូបភាព៖ ' + esc(file.name) + '</span> — នឹង Upload ទៅ Google Drive និងរក្សាទុក Drive Link ពេលចុច 💾 រក្សាទុក!';
+    };
+    img.onerror = function () {
+      toast("❌ មិនអាចអានឯកសាររូបភាពនេះបានទេ!");
+      input.value = "";
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function updateAutoStudentIdPreview() {
+  const genEl = document.getElementById("ps_Generation");
+  const idEl = document.getElementById("ps_Student_ID");
+  if (!genEl || !idEl) return;
+  const g = genEl.value;
+  idEl.value = g ? previewAutoStudentId(g, S.nextSeq) : "";
+}
+
+function openProfileForm(existing) {
+  PENDING_PHOTO = null;
+  const isNew = !existing;
+  const defaultGen = isNew && S.filters.profile.gen !== "ALL" ? S.filters.profile.gen : "";
+  const s = existing
+    ? existing.student
+    : { Student_ID: defaultGen ? previewAutoStudentId(defaultGen, S.nextSeq) : "", Generation: defaultGen, Gender: "Male", Student_Status: "Active", Boarder_Type: "Day Student" };
+  const p = existing ? (existing.parents || {}) : {};
+  const f = (n, l, o) => fieldHtml("ps", n, l, s[n], o);
+  const pf = (n, l, o) => fieldHtml("pp", n, l, p[n], o);
+
+  const eduOpts = [""].concat(EDU_LEVELS);
+  const curEdu = String(s.Education_Level || "").trim();
+  if (curEdu && eduOpts.indexOf(curEdu) === -1) eduOpts.push(curEdu);
+
+  const genOpts = [""].concat(S.lookups.generations);
+  const curGen = String(s.Generation || "").trim();
+  if (curGen && genOpts.indexOf(curGen) === -1) genOpts.push(curGen);
+
+  const body = '<div class="grid">' +
+    '<div class="sec-h">👤 ព័ត៌មានសិស្ស</div>' +
+    f("Student_ID", isNew ? "អត្តលេខសិស្ស (ប្រព័ន្ធបង្កើតស្វ័យប្រវត្តិ)" : "អត្តលេខសិស្ស (Student ID)", { disabled: true, placeholder: "ជ្រើសរើសជំនាន់ → បង្កើត DBSBG... អូតូ" }) +
+    f("Student_Status", "ស្ថានភាពសិស្ស", { select: ["Active", "Graduated", "Inactive", "Transferred"] }) +
+    f("Khmer_Name", "ឈ្មោះភាសាខ្មែរ *") +
+    f("English_Name", "ឈ្មោះភាសាអង់គ្លេស") +
+    f("Gender", "ភេទ", { select: ["Male", "Female", "Other"] }) +
+    f("Date_of_Birth", "ថ្ងៃខែឆ្នាំកំណើត", { type: "date" }) +
+    f("Generation", "ជំនាន់ (Generation) *", { select: genOpts, onchange: isNew ? "updateAutoStudentIdPreview()" : "" }) +
+    f("Group", "ក្រុម (Group)", { select: ["", "A", "B", "C"] }) +
+    f("Skill", "ជំនាញ (Skill)", { select: [""].concat(S.lookups.skills) }) +
+    f("Education_Level", "កម្រិតវប្បធម៌ (ថ្នាក់ទី 1 ដល់ 12)", { select: eduOpts }) +
+    f("Phone_1", "លេខទូរស័ព្ទ ១") +
+    f("Phone_2", "លេខទូរស័ព្ទ ២") +
+    f("Email", "អ៊ីមែល") +
+    f("Boarder_Type", "ការស្នាក់នៅ", { select: ["Day Student", "Boarder"] }) +
+    f("Economic_Status", "ជីវភាពគ្រួសារ", { select: ["", "Poor", "Middle Class", "Rich"] }) +
+    f("Family_Members", "ចំនួនសមាជិកគ្រួសារ", { type: "number" }) +
+    photoFieldHtml(s.Photo_URL) +
+    f("POB_Village", "ភូមិកំណើត") + f("POB_Commune", "ឃុំ/សង្កាត់កំណើត") +
+    f("POB_District", "ស្រុក/ក្រុងកំណើត") + f("POB_Province", "ខេត្តកំណើត") +
+    f("ADD_Village", "ភូមិបច្ចុប្បន្ន") + f("ADD_Commune", "ឃុំ/សង្កាត់បច្ចុប្បន្ន") +
+    f("ADD_District", "ស្រុក/ក្រុងបច្ចុប្បន្ន") + f("ADD_Province", "ខេត្តបច្ចុប្បន្ន") +
+    f("Dropped_Out_Date", "ថ្ងៃឈប់រៀន (បើមាន)", { type: "date" }) +
+    f("Dropped_Out_Reason", "មូលហេតុឈប់រៀន") +
+    f("Notes", "កំណត់ចំណាំ", { wide: true, textarea: true }) +
+    '<div class="sec-h">👪 ព័ត៌មានឪពុក ម្តាយ និងអាណាព្យាបាល</div>' +
+    pf("Father_Name", "ឈ្មោះឪពុក") + pf("Father_Phone", "ទូរស័ព្ទឪពុក") +
+    pf("Father_Occupation", "មុខរបរឪពុក") + pf("Father_Address", "អាសយដ្ឋានឪពុក") +
+    pf("Mother_Name", "ឈ្មោះម្តាយ") + pf("Mother_Phone", "ទូរស័ព្ទម្តាយ") +
+    pf("Mother_Occupation", "មុខរបរម្តាយ") + pf("Mother_Address", "អាសយដ្ឋានម្តាយ") +
+    pf("Guardian_Name", "ឈ្មោះអាណាព្យាបាល") + pf("Guardian_Phone", "ទូរស័ព្ទអាណាព្យាបាល") +
+    pf("Guardian_Occupation", "មុខរបរអាណាព្យាបាល") + pf("Guardian_Address", "អាសយដ្ឋានអាណាព្យាបាល") +
+  '</div>';
+
+  openModal(
+    isNew ? "➕ បង្កើតប្រវត្តិសិស្សថ្មី" : "✏️ កែប្រែប្រវត្តិ " + s.Student_ID,
+    body,
+    '<button class="btn btn-gray" onclick="closeModal()">បោះបង់</button>' +
+    '<button class="btn btn-green" id="btnSaveProf" onclick="saveProfileForm(' + isNew + ')">💾 រក្សាទុក</button>'
+  );
+}
+
+function saveProfileForm(isNew) {
+  const sKeys = ["Student_ID", "Student_Status", "Khmer_Name", "English_Name", "Gender", "Date_of_Birth", "Generation", "Group", "Skill", "Education_Level", "Phone_1", "Phone_2", "Email", "Boarder_Type", "Economic_Status", "Family_Members", "Photo_URL", "POB_Village", "POB_Commune", "POB_District", "POB_Province", "ADD_Village", "ADD_Commune", "ADD_District", "ADD_Province", "Dropped_Out_Date", "Dropped_Out_Reason", "Notes"];
+  const pKeys = ["Father_Name", "Father_Phone", "Father_Occupation", "Father_Address", "Mother_Name", "Mother_Phone", "Mother_Occupation", "Mother_Address", "Guardian_Name", "Guardian_Phone", "Guardian_Occupation", "Guardian_Address"];
+  const student = {}, parents = {};
+  sKeys.forEach(k => { const el = document.getElementById("ps_" + k); if (el) student[k] = el.value.trim(); });
+  pKeys.forEach(k => { const el = document.getElementById("pp_" + k); if (el) parents[k] = el.value.trim(); });
+
+  if (!student.Khmer_Name && !student.English_Name) {
+    toast("⚠️ សូមបញ្ចូលឈ្មោះសិស្ស (ភាសាខ្មែរ ឬអង់គ្លេស)!");
+    return;
+  }
+  if (isNew && !student.Generation) {
+    toast("⚠️ សូមជ្រើសរើស ជំនាន់ (Generation) ជាមុនសិន ដើម្បីឱ្យប្រព័ន្ធបង្កើត ID!");
+    return;
+  }
+  if (isNew) student.Student_ID = "";
+
+  const btn = document.getElementById("btnSaveProf");
+  btn.disabled = true;
+  btn.textContent = PENDING_PHOTO ? "⏳ កំពុង Upload រូបទៅ Drive និងរក្សាទុក..." : "⏳ កំពុងរក្សាទុក...";
+  const payload = { isNew: isNew, student: student, parents: parents };
+  if (PENDING_PHOTO) payload.photoUpload = PENDING_PHOTO;
+
+  gasCallWithRetry(
+    function (ok, fail) { google.script.run.withSuccessHandler(ok).withFailureHandler(fail).apiSaveProfile(S.pin, payload); },
+    function (res) {
+      PENDING_PHOTO = null;
+      toast(res.message, 4800);
+      closeModal();
+      refreshBootstrap(() => renderProfileTab());
+    },
+    function (e) {
+      btn.disabled = false; btn.textContent = "💾 រក្សាទុក";
+      onFail(e);
+    },
+    { retries: 1, timeoutMs: 28000, onRetry: function () { btn.textContent = "⏳ កំពុងព្យាយាមរក្សាទុកម្ដងទៀត..."; } }
+  );
+}
+
+</script>
+  <script>
+let IMP_ROWS = [];
+
+
+const EXCEL_COLS = [
+  { k: "Khmer_Name",         kh: "ឈ្មោះភាសាខ្មែរ (*ចាំបាច់)",        ex: "[ឧទាហរណ៍] សុខ ដារ៉ា", w: 24 },
+  { k: "English_Name",       kh: "ឈ្មោះអង់គ្លេស",                     ex: "SOK DARA",             w: 22 },
+  { k: "Gender",             kh: "ភេទ (Male / Female)",               ex: "Male",                 w: 14 },
+  { k: "Date_of_Birth",      kh: "ថ្ងៃកំណើត (YYYY-MM-DD)",            ex: "2007-05-15",           w: 16 },
+  { k: "Generation",         kh: "ជំនាន់ (*ចាំបាច់ ឧ. 11)",           ex: "11",                   w: 14 },
+  { k: "Group",              kh: "ក្រុម (A / B / C)",                 ex: "A",                    w: 10 },
+  { k: "Skill",              kh: "ជំនាញ (Mechanic/Automotive/Electricity)", ex: "Mechanic",       w: 18 },
+  { k: "Education_Level",    kh: "កម្រិតវប្បធម៌ (1 ដល់ 12)",          ex: "12",                   w: 14 },
+  { k: "Student_Status",     kh: "ស្ថានភាព (Active/Graduated/Inactive)", ex: "Active",             w: 14 },
+  { k: "Boarder_Type",       kh: "ស្នាក់នៅ (Day Student / Boarder)",  ex: "Day Student",          w: 15 },
+  { k: "Phone_1",            kh: "ទូរស័ព្ទ ១",                        ex: "012345678",            w: 15 },
+  { k: "Phone_2",            kh: "ទូរស័ព្ទ ២",                        ex: "",                     w: 15 },
+  { k: "Email",              kh: "អ៊ីមែល",                            ex: "",                     w: 20 },
+  { k: "Social_Media",       kh: "បណ្តាញសង្គម / Telegram",            ex: "",                     w: 18 },
+  { k: "Family_Members",     kh: "ចំនួនសមាជិកគ្រួសារ",                ex: "5",                    w: 14 },
+  { k: "Marital_Status",     kh: "ស្ថានភាពគ្រួសារ (Single/Married)",  ex: "Single",               w: 14 },
+  { k: "Economic_Status",    kh: "ជីវភាព (Poor/Middle Class/Rich)",   ex: "Middle Class",         w: 16 },
+  { k: "Handicap",           kh: "ពិការភាព (No/Yes)",                 ex: "No",                   w: 12 },
+  { k: "Orphan",             kh: "កំព្រា (No/Yes)",                   ex: "No",                   w: 12 },
+  { k: "POB_Village",        kh: "ភូមិកំណើត",                         ex: "ព្រែកមហាទេព",          w: 16 },
+  { k: "POB_Commune",        kh: "ឃុំ/សង្កាត់កំណើត",                  ex: "ស្វាយប៉ោ",             w: 16 },
+  { k: "POB_District",       kh: "ស្រុក/ក្រុងកំណើត",                  ex: "បាត់ដំបង",             w: 16 },
+  { k: "POB_Province",       kh: "ខេត្តកំណើត",                        ex: "បាត់ដំបង",             w: 16 },
+  { k: "ADD_Village",        kh: "ភូមិបច្ចុប្បន្ន",                    ex: "ព្រែកមហាទេព",          w: 16 },
+  { k: "ADD_Commune",        kh: "ឃុំ/សង្កាត់បច្ចុប្បន្ន",             ex: "ស្វាយប៉ោ",             w: 16 },
+  { k: "ADD_District",       kh: "ស្រុក/ក្រុងបច្ចុប្បន្ន",             ex: "បាត់ដំបង",             w: 16 },
+  { k: "ADD_Province",       kh: "ខេត្តបច្ចុប្បន្ន",                   ex: "បាត់ដំបង",             w: 16 },
+  { k: "Photo_URL",          kh: "តំណរូបថត Google Drive (បើមាន)",    ex: "",                     w: 26 },
+  { k: "Dropped_Out_Date",   kh: "ថ្ងៃឈប់រៀន (YYYY-MM-DD)",           ex: "",                     w: 15 },
+  { k: "Dropped_Out_Reason", kh: "មូលហេតុឈប់រៀន",                     ex: "",                     w: 20 },
+  { k: "Notes",              kh: "កំណត់ចំណាំ",                        ex: "",                     w: 20 },
+  { k: "Father_Name",        kh: "ឈ្មោះឪពុក",                         ex: "សុខ វណ្ណា",            w: 18 },
+  { k: "Father_DOB",         kh: "ថ្ងៃកំណើតឪពុក (YYYY-MM-DD)",        ex: "",                     w: 15 },
+  { k: "Father_Occupation",  kh: "មុខរបរឪពុក",                        ex: "កសិករ",                w: 16 },
+  { k: "Father_Phone",       kh: "ទូរស័ព្ទឪពុក",                      ex: "012111222",            w: 15 },
+  { k: "Father_Address",     kh: "អាសយដ្ឋានឪពុក",                     ex: "បាត់ដំបង",             w: 18 },
+  { k: "Mother_Name",        kh: "ឈ្មោះម្តាយ",                        ex: "ចាន់ សុភា",            w: 18 },
+  { k: "Mother_DOB",         kh: "ថ្ងៃកំណើតម្តាយ (YYYY-MM-DD)",       ex: "",                     w: 15 },
+  { k: "Mother_Occupation",  kh: "មុខរបរម្តាយ",                       ex: "មេផ្ទះ",               w: 16 },
+  { k: "Mother_Phone",       kh: "ទូរស័ព្ទម្តាយ",                     ex: "012333444",            w: 15 },
+  { k: "Mother_Address",     kh: "អាសយដ្ឋានម្តាយ",                    ex: "បាត់ដំបង",             w: 18 },
+  { k: "Guardian_Name",      kh: "ឈ្មោះអាណាព្យាបាល",                  ex: "",                     w: 18 },
+  { k: "Guardian_DOB",       kh: "ថ្ងៃកំណើតអាណាព្យាបាល",              ex: "",                     w: 15 },
+  { k: "Guardian_Occupation",kh: "មុខរបរអាណាព្យាបាល",                 ex: "",                     w: 16 },
+  { k: "Guardian_Phone",     kh: "ទូរស័ព្ទអាណាព្យាបាល",               ex: "",                     w: 15 },
+  { k: "Guardian_Address",   kh: "អាសយដ្ឋានអាណាព្យាបាល",              ex: "",                     w: 18 }
+];
+
+
+function ensureXlsxLib() {
+  if (typeof XLSX === "undefined") {
+    toast("❌ មិនអាចផ្ទុកបណ្ណាល័យ Excel (SheetJS) បានទេ! សូម Refresh ទំព័រម្ដងទៀត។", 5000);
+    return false;
+  }
+  return true;
+}
+
+function downloadStudentExcelTemplate() {
+  if (!ensureXlsxLib()) return;
+  const headers = EXCEL_COLS.map(c => c.k);
+  const khHints = EXCEL_COLS.map(c => c.kh);
+  const sample  = EXCEL_COLS.map(c => c.ex);
+  const wsData = [headers, khHints, sample];
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  ws["!cols"] = EXCEL_COLS.map(c => ({ wch: c.w }));
+
+  const guide = [
+    ["📌 សេចក្តីណែនាំអំពីការបំពេញឯកសារ Import Excel (Don Bosco Battambang)"],
+    ["1. ជួរទី ១ (Row 1) គឺជាឈ្មោះជួរឈរ Database (Google Sheet) — សូមកុំកែ ឬលុបជួរទី ១ ជាដាច់ខាត!"],
+    ["2. ជួរទី ២ (ពន្យល់ភាសាខ្មែរ) និងជួរទី ៣ ([ឧទាហរណ៍]) ប្រព័ន្ធនឹងរំលងដោយស្វ័យប្រវត្តិពេល Import (ឬបងអាចលុបជួរទី ៣ ចេញក៏បាន)។"],
+    ["3. អត្តលេខសិស្ស (Student_ID) មិនបាច់បំពេញក្នុង Excel ទេ! ប្រព័ន្ធនឹងបង្កើតដោយស្វ័យប្រវត្តិ៖ DBSBG + ជំនាន់(២ខ្ទង់) + លេខរៀង(៤ខ្ទង់) តពីអ្នកចុងក្រោយ!"],
+    ["4. ជួរឈរចាំបាច់ត្រូវបំពេញ៖ Khmer_Name (ឬ English_Name) និង Generation (លេខជំនាន់ ឧ. 10, 11, 12)។"],
+    [""],
+    ["ជួរឈរ (Column)", "តម្លៃត្រឹមត្រូវ (Allowed Values)"],
+    ["Gender", "Male, Female, Other"],
+    ["Date_of_Birth / Dropped_Out_Date", "YYYY-MM-DD (ឧ. 2007-05-15)"],
+    ["Generation", (S.lookups.generations || ["10", "11", "12"]).join(", ")],
+    ["Group", "A, B, C"],
+    ["Skill", (S.lookups.skills || ["Mechanic", "Automotive", "Electricity"]).join(", ")],
+    ["Education_Level", "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12"],
+    ["Student_Status", "Active, Graduated, Inactive, Transferred (ទុកទទេ = Active)"],
+    ["Boarder_Type", "Day Student, Boarder (ទុកទទេ = Day Student)"],
+    ["Economic_Status", "Poor, Middle Class, Rich"],
+    ["Phone_1 / Phone_2 / Father_Phone / Mother_Phone", "បញ្ចូលលេខទូរស័ព្ទ (ប្រព័ន្ធរក្សាលេខ 0 ខាងមុខអូតូ)"]
+  ];
+  const wsGuide = XLSX.utils.aoa_to_sheet(guide);
+  wsGuide["!cols"] = [{ wch: 46 }, { wch: 52 }];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Import_Students");
+  XLSX.utils.book_append_sheet(wb, wsGuide, "Guide_ការណែនាំ");
+  XLSX.writeFile(wb, "DonBosco_Student_Import_Template.xlsx");
+  toast("📥 បានទាញយកគម្រូ Excel Template រួចរាល់!");
+}
+
+function normExcelDate(v) {
+  if (v === undefined || v === null || v === "") return "";
+  if (typeof v === "number" && v > 1000 && v < 80000 && typeof XLSX !== "undefined" && XLSX.SSF) {
+    const d = XLSX.SSF.parse_date_code(v);
+    if (d && d.y && d.m && d.d) {
+      return d.y + "-" + ("0" + d.m).slice(-2) + "-" + ("0" + d.d).slice(-2);
+    }
+  }
+  const s = String(v).trim();
+  if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) {
+    const p = s.split("-");
+    return p[0] + "-" + ("0" + p[1]).slice(-2) + "-" + ("0" + p[2]).slice(-2);
+  }
+  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m) return m[3] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2);
+  return s;
+}
+
+function normExcelPhone(v) {
+  const s = String(v === undefined || v === null ? "" : v).trim();
+  if (!s) return "";
+  if (/^[1-9]\d{7,8}$/.test(s)) return "0" + s;
+  return s;
+}
+
+function normExcelGender(v) {
+  const s = String(v || "").trim().toLowerCase();
+  if (!s) return "";
+  if (s === "m" || s === "male" || s === "ប្រុស") return "Male";
+  if (s === "f" || s === "female" || s === "ស្រី") return "Female";
+  if (s === "other" || s === "ផ្សេងៗ") return "Other";
+  return String(v).trim();
+}
+
+function normExcelEdu(v) {
+  const s = String(v === undefined || v === null ? "" : v).trim();
+  if (!s) return "";
+  const m = s.match(/(\d{1,2})/);
+  if (m && EDU_LEVELS.indexOf(String(parseInt(m[1], 10))) !== -1) return String(parseInt(m[1], 10));
+  return s;
+}
+
+function openImportExcelModal() {
+  IMP_ROWS = [];
+  const nextSample = "DBSBG[ជំនាន់]" + ("0000" + S.nextSeq).slice(-4);
+  const body =
+    '<div class="imp-info">' +
+      '<b>📌 ការណែនាំ៖</b> ប្រើឯកសារ <b>Excel Template (.xlsx)</b> ដើម្បីជៀសវាងខុសជួរឈរ Database ។<br>' +
+      '• អត្តលេខ <code>Student_ID</code> នឹងត្រូវបង្កើតដោយស្វ័យប្រវត្តិចាប់ពីលេខរៀង <b>' + esc(nextSample) + '</b> តគ្នាជាបន្តបន្ទាប់!<br>' +
+      '• ទិន្នន័យសិស្សនឹងបញ្ចូលទៅ Sheet <code>Students</code> និងព័ត៌មានឪពុកម្តាយទៅ <code>Parents_Family</code> ព្រមគ្នា។' +
+    '</div>' +
+    '<div class="imp-drop">' +
+      '<input id="impExcelFile" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFilePicked(this)">' +
+      '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">' +
+        '<button type="button" class="btn btn-blue" onclick="document.getElementById(\'impExcelFile\').click()">📂 ជ្រើសរើសឯកសារ Excel (.xlsx / .csv)</button>' +
+        '<button type="button" class="btn btn-green" onclick="downloadStudentExcelTemplate()">📥 ទាញយកគម្រូ Excel Template</button>' +
+      '</div>' +
+      '<div id="impFileName" style="font-size:12px;color:#64748b;margin-top:8px">មិនទាន់ជ្រើសរើសឯកសារនៅឡើយទេ</div>' +
+    '</div>' +
+    '<div id="impPreviewBox"></div>';
+
+  openModal(
+    "📤 Import សិស្សពី Excel ចូល Database",
+    body,
+    '<button class="btn btn-gray" onclick="closeModal()">បិទ</button>' +
+    '<button class="btn btn-green" id="btnConfirmImport" onclick="runExcelImport()" disabled>✅ បញ្ជាក់ Import ចូល Database</button>'
+  );
+}
+
+function handleExcelFilePicked(input) {
+  if (!ensureXlsxLib()) return;
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  document.getElementById("impFileName").textContent = "📄 " + file.name + " (" + Math.round(file.size / 1024) + " KB)";
+  const box = document.getElementById("impPreviewBox");
+  box.innerHTML = '<div class="empty">⏳ កំពុងអាន និងផ្ទៀងផ្ទាត់ទិន្នន័យ Excel...</div>';
+
+  const reader = new FileReader();
+  reader.onload = function (ev) {
+    try {
+      const wb = XLSX.read(new Uint8Array(ev.target.result), { type: "array", raw: true });
+      const sheetName = wb.SheetNames.indexOf("Import_Students") !== -1 ? "Import_Students" : wb.SheetNames[0];
+      const aoa = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "", raw: true });
+      if (!aoa || aoa.length < 2) {
+        box.innerHTML = '<div class="err-text">⚠️ ឯកសារ Excel ទទេ ឬមិនមានជួរទិន្នន័យទេ!</div>';
+        return;
+      }
+
+      const colMapByLower = {};
+      EXCEL_COLS.forEach(c => { colMapByLower[c.k.toLowerCase()] = c.k; });
+      const rawHeaders = aoa[0].map(h => String(h === undefined || h === null ? "" : h).trim());
+      const colIndexes = [];
+      const unknownCols = [];
+      let hasNameCol = false, hasGenCol = false;
+
+      rawHeaders.forEach((h, idx) => {
+        if (!h) return;
+        const low = h.toLowerCase();
+        if (low === "student_id" || low === "created_at" || low === "updated_at") return;
+        if (colMapByLower[low]) {
+          const canonical = colMapByLower[low];
+          colIndexes.push({ idx: idx, key: canonical });
+          if (canonical === "Khmer_Name" || canonical === "English_Name") hasNameCol = true;
+          if (canonical === "Generation") hasGenCol = true;
+        } else {
+          unknownCols.push(h);
+        }
+      });
+
+      if (!colIndexes.length || !hasNameCol || !hasGenCol) {
+        box.innerHTML = '<div class="err-text" style="text-align:left;background:#fef2f2;padding:10px;border-radius:10px">❌ <b>ឈ្មោះ Column ក្នុង Excel មិនត្រូវតាម Database ទេ!</b><br>ត្រូវតែមានយ៉ាងហោចណាស់ <code>Khmer_Name</code> (ឬ <code>English_Name</code>) និង <code>Generation</code> នៅជួរទី ១ ។ សូមទាញយកគម្រូ Excel Template ហើយបំពេញតាមជួរឈរនោះ។</div>';
+        document.getElementById("btnConfirmImport").disabled = true;
+        return;
+      }
+
+      const existingKeys = {};
+      S.students.forEach(st => {
+        const k1 = (String(st.kh || "").trim().toLowerCase() + "|" + String(st.gen || "")).trim();
+        const k2 = (String(st.en || "").trim().toLowerCase() + "|" + String(st.gen || "")).trim();
+        if (st.kh) existingKeys[k1] = st.id;
+        if (st.en) existingKeys[k2] = st.id;
+      });
+
+      const dateCols = { Date_of_Birth: 1, Dropped_Out_Date: 1, Father_DOB: 1, Mother_DOB: 1, Guardian_DOB: 1 };
+      const phoneCols = { Phone_1: 1, Phone_2: 1, Father_Phone: 1, Mother_Phone: 1, Guardian_Phone: 1 };
+      IMP_ROWS = [];
+      let seqCursor = S.nextSeq;
+
+      for (let r = 1; r < aoa.length; r++) {
+        const line = aoa[r] || [];
+        const obj = {};
+        let nonEmpty = false;
+        colIndexes.forEach(m => {
+          let v = line[m.idx];
+          if (v !== undefined && v !== null && String(v).trim() !== "") nonEmpty = true;
+          if (dateCols[m.key]) v = normExcelDate(v);
+          else if (phoneCols[m.key]) v = normExcelPhone(v);
+          else if (m.key === "Gender") v = normExcelGender(v);
+          else if (m.key === "Education_Level") v = normExcelEdu(v);
+          else if (m.key === "Group") v = String(v || "").trim().toUpperCase();
+          else if (m.key === "Generation") v = String(v === undefined || v === null ? "" : v).replace(/\D/g, "");
+          else v = String(v === undefined || v === null ? "" : v).trim();
+          obj[m.key] = v;
+        });
+        if (!nonEmpty) continue;
+        
+        if (r === 1 && (obj.Khmer_Name.indexOf("(*ចាំបាច់)") !== -1 || obj.Gender.indexOf("Male / Female") !== -1)) continue;
+        if (obj.Khmer_Name.indexOf("[ឧទាហរណ៍]") === 0) continue;
+
+        const errs = [];
+        const warns = [];
+        if (!obj.Khmer_Name && !obj.English_Name) errs.push("ខ្វះឈ្មោះសិស្ស");
+        const genNum = obj.Generation ? parseInt(obj.Generation, 10) : NaN;
+        if (isNaN(genNum) || genNum < 0 || genNum > 99) errs.push("ខ្វះ/ខុសជំនាន់");
+        else obj.Generation = String(genNum);
+        if (obj.Education_Level && EDU_LEVELS.indexOf(obj.Education_Level) === -1) warns.push("កម្រិត " + obj.Education_Level + " មិននៅក្នុង 1-12");
+
+        const dupId = (obj.Khmer_Name && existingKeys[obj.Khmer_Name.toLowerCase() + "|" + obj.Generation]) ||
+                      (obj.English_Name && existingKeys[obj.English_Name.toLowerCase() + "|" + obj.Generation]) || "";
+        if (dupId) warns.push("ឈ្មោះដូចសិស្ស " + dupId);
+
+        const prevId = errs.length ? "—" : previewAutoStudentId(obj.Generation, seqCursor++);
+        IMP_ROWS.push({
+          excelRow: r + 1,
+          data: obj,
+          previewId: prevId,
+          errors: errs,
+          warnings: warns,
+          checked: errs.length === 0
+        });
+      }
+
+      renderImportPreview(colIndexes.length, unknownCols);
+    } catch (err) {
+      box.innerHTML = '<div class="err-text">❌ មិនអាចអានឯកសារ Excel បានទេ៖ ' + esc(err.message || String(err)) + '</div>';
+      document.getElementById("btnConfirmImport").disabled = true;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function renderImportPreview(matchedCols, unknownCols) {
+  const box = document.getElementById("impPreviewBox");
+  const btn = document.getElementById("btnConfirmImport");
+  if (!IMP_ROWS.length) {
+    box.innerHTML = '<div class="empty">មិនមានជួរសិស្សណាមួយនៅក្នុងឯកសារ Excel នេះទេ!</div>';
+    btn.disabled = true;
+    return;
+  }
+
+  let okCnt = 0, warnCnt = 0, errCnt = 0, selCnt = 0;
+  IMP_ROWS.forEach(r => {
+    if (r.errors.length) errCnt++;
+    else { okCnt++; if (r.warnings.length) warnCnt++; }
+    if (r.checked && !r.errors.length) selCnt++;
+  });
+
+  let html = '<div class="imp-summary">' +
+    '<span class="pill p-blue">📋 Column ត្រូវ៖ ' + matchedCols + '</span>' +
+    '<span class="pill p-green">✅ ត្រឹមត្រូវ៖ ' + okCnt + ' នាក់</span>' +
+    (warnCnt ? '<span class="pill p-amber">⚠️ ព្រមាន៖ ' + warnCnt + ' នាក់</span>' : '') +
+    (errCnt ? '<span class="pill p-red">❌ កំហុស៖ ' + errCnt + ' នាក់</span>' : '') +
+  '</div>';
+
+  if (unknownCols && unknownCols.length) {
+    html += '<div style="font-size:11.5px;color:#92400e;background:#fffbeb;padding:6px 10px;border-radius:8px;margin-bottom:8px">⚠️ Column មិនស្គាល់ (នឹងត្រូវរំលង)៖ ' + esc(unknownCols.join(", ")) + '</div>';
+  }
+
+  html += '<div class="imp-tbl-wrap"><table class="imp-tbl"><thead><tr>' +
+    '<th>✓</th><th>ជួរ</th><th>ID អូតូ (Preview)</th><th>ឈ្មោះខ្មែរ</th><th>ឈ្មោះអង់គ្លេស</th><th>ភេទ</th><th>ជំនាន់</th><th>ក្រុម</th><th>ជំនាញ</th><th>កម្រិត</th><th>ទូរស័ព្ទ</th><th>ស្ថានភាពពិនិត្យ</th>' +
+  '</tr></thead><tbody>' +
+  IMP_ROWS.map((r, i) => {
+    const cls = r.errors.length ? "row-err" : (r.warnings.length ? "row-warn" : "");
+    const st = r.errors.length
+      ? '<span class="pill p-red">❌ ' + esc(r.errors.join(", ")) + '</span>'
+      : (r.warnings.length ? '<span class="pill p-amber">⚠️ ' + esc(r.warnings.join(", ")) + '</span>' : '<span class="pill p-green">✅ រួចរាល់</span>');
+    return '<tr class="' + cls + '">' +
+      '<td><input type="checkbox" ' + (r.checked ? "checked" : "") + (r.errors.length ? " disabled" : "") + ' onchange="toggleImpRow(' + i + ',this.checked)"></td>' +
+      '<td>' + r.excelRow + '</td>' +
+      '<td><b id="impPrevId_' + i + '">' + esc(r.previewId) + '</b></td>' +
+      '<td>' + esc(r.data.Khmer_Name) + '</td>' +
+      '<td>' + esc(r.data.English_Name) + '</td>' +
+      '<td>' + esc(r.data.Gender) + '</td>' +
+      '<td>' + esc(r.data.Generation) + '</td>' +
+      '<td>' + esc(r.data.Group) + '</td>' +
+      '<td>' + esc(r.data.Skill) + '</td>' +
+      '<td>' + esc(r.data.Education_Level) + '</td>' +
+      '<td>' + esc(r.data.Phone_1) + '</td>' +
+      '<td>' + st + '</td>' +
+    '</tr>';
+  }).join("") + '</tbody></table></div>';
+
+  box.innerHTML = html;
+  btn.disabled = selCnt === 0;
+  btn.textContent = selCnt ? ("✅ បញ្ជាក់ Import (" + selCnt + " នាក់)") : "✅ បញ្ជាក់ Import ចូល Database";
+}
+
+function toggleImpRow(idx, checked) {
+  if (!IMP_ROWS[idx]) return;
+  IMP_ROWS[idx].checked = !!checked;
+  let seqCursor = S.nextSeq;
+  let selCnt = 0;
+  IMP_ROWS.forEach((r, i) => {
+    if (!r.errors.length && r.checked) {
+      r.previewId = previewAutoStudentId(r.data.Generation, seqCursor++);
+      selCnt++;
+    } else if (!r.errors.length) {
+      r.previewId = "—";
+    }
+    const el = document.getElementById("impPrevId_" + i);
+    if (el) el.textContent = r.previewId;
+  });
+  const btn = document.getElementById("btnConfirmImport");
+  if (btn) {
+    btn.disabled = selCnt === 0;
+    btn.textContent = selCnt ? ("✅ បញ្ជាក់ Import (" + selCnt + " នាក់)") : "✅ បញ្ជាក់ Import ចូល Database";
+  }
+}
+
+function runExcelImport() {
+  const toImport = IMP_ROWS.filter(r => r.checked && !r.errors.length).map(r => r.data);
+  if (!toImport.length) { toast("⚠️ មិនមានសិស្សត្រូវបានជ្រើសរើសសម្រាប់ Import ទេ!"); return; }
+  const btn = document.getElementById("btnConfirmImport");
+  btn.disabled = true;
+  btn.textContent = "⏳ កំពុង Import " + toImport.length + " នាក់ ចូល Google Sheet...";
+
+  google.script.run.withSuccessHandler(function (res) {
+    toast(res.message, 6000);
+    closeModal();
+    refreshBootstrap(() => renderProfileTab());
+  }).withFailureHandler(function (e) {
+    btn.disabled = false;
+    btn.textContent = "✅ បញ្ជាក់ Import (" + toImport.length + " នាក់)";
+    onFail(e);
+  }).apiImportStudentsBatch(S.pin, toImport);
+}
+</script>  <script>
+
+const MOD_META = {
+  boarders: {
+    key: "Boarder_ID", statusField: "Status",
+    statuses: ["ALL", "Active", "Checked Out"],
+    addLabel: "➕ ចុះឈ្មោះស្នាក់នៅ",
+    title: "🏠 អន្តេវាសិកដ្ឋាន"
+  },
+  supports: {
+    key: "Support_ID", statusField: "Status",
+    statuses: ["ALL", "Active", "Completed", "Suspended"],
+    addLabel: "➕ បន្ថែមការឧបត្ថម្ភ",
+    title: "🤝 ការឧបត្ថម្ភ"
+  },
+  internships: {
+    key: "Internship_ID", statusField: "Internship_Status",
+    statuses: ["ALL", "Planned", "Ongoing", "Completed", "Cancelled"],
+    addLabel: "➕ បន្ថែមការហាត់ការ",
+    title: "🏭 ហាត់ការ"
+  }
+};
+
+function loadRecordsTab(type, force) {
+  const view = document.getElementById("view-" + type);
+  if (!force && S.records[type]) { renderRecordsTab(type); return; }
+  view.innerHTML = '<div class="card empty">⏳ កំពុងទាញទិន្នន័យ...</div>';
+  google.script.run.withSuccessHandler(function (rows) {
+    S.records[type] = rows || [];
+    renderRecordsTab(type);
+  }).withFailureHandler(function (e) {
+    view.innerHTML = '<div class="card empty">❌ ' + esc(e && e.message ? e.message : e) + '</div>';
+  }).apiListRecords(S.pin, type);
+}
+
+function daysUntil(dateStr) {
+  if (!dateStr) return null;
+  const t = new Date(dateStr + "T00:00:00");
+  if (isNaN(t)) return null;
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  return Math.round((t - now) / 86400000);
+}
+
+function renderRecordsTab(type) {
+  const meta = MOD_META[type];
+  const f = S.filters[type];
+  const all = S.records[type] || [];
+
+  let topStats = "";
+  if (type === "boarders") {
+    const active = all.filter(r => r.Status === "Active");
+    const capTotal = S.rooms.reduce((a, r) => a + (Number(r.Capacity) || 0), 0);
+    const freeTotal = Math.max(capTotal - active.length, 0);
+    const roomHtml = S.rooms.map(r => {
+      const cnt = active.filter(b => String(b.Room_No).toUpperCase() === String(r.Room_No).toUpperCase()).length;
+      const cap = Number(r.Capacity) || 0;
+      const full = cap > 0 && cnt >= cap;
+      return '<span class="room' + (full ? " full" : "") + '">🚪 ' + esc(r.Room_No) + ': ' + cnt + '/' + (cap || "?") + '</span>';
+    }).join("");
+    topStats =
+      '<div class="stats">' +
+        '<div class="stat"><b style="color:#16a34a">' + active.length + '</b><span>កំពុងស្នាក់នៅ</span></div>' +
+        '<div class="stat"><b style="color:#2563eb">' + capTotal + '</b><span>គ្រែសរុប (Rooms)</span></div>' +
+        '<div class="stat"><b style="color:#0f766e">' + freeTotal + '</b><span>កន្លែងទំនេរ</span></div>' +
+      '</div>' +
+      (roomHtml ? '<div class="card"><div style="font-size:12px;font-weight:700;color:#475569">ស្ថានភាពបន្ទប់ (កែបន្ថែមក្នុង Sheet Rooms)</div><div class="rooms">' + roomHtml + '</div></div>' : "");
+  } else if (type === "supports") {
+    const active = all.filter(r => r.Status === "Active");
+    const expiring = active.filter(r => { const d = daysUntil(r.End_Date); return d !== null && d <= 30; });
+    topStats =
+      '<div class="stats">' +
+        '<div class="stat"><b>' + all.length + '</b><span>កំណត់ត្រាសរុប</span></div>' +
+        '<div class="stat"><b style="color:#16a34a">' + active.length + '</b><span>កំពុងទទួលជំនួយ</span></div>' +
+        '<div class="stat"><b style="color:#d97706">' + expiring.length + '</b><span>ជិតផុតកំណត់ (≤30 ថ្ងៃ)</span></div>' +
+      '</div>';
+  } else if (type === "internships") {
+    const ongoing = all.filter(r => r.Internship_Status === "Ongoing").length;
+    const done = all.filter(r => r.Internship_Status === "Completed").length;
+    const withCert = all.filter(r => String(r.Company_Cert_URL || "").trim() !== "").length;
+    topStats =
+      '<div class="stats">' +
+        '<div class="stat"><b>' + all.length + '</b><span>ហាត់ការសរុប</span></div>' +
+        '<div class="stat"><b style="color:#2563eb">' + ongoing + '</b><span>កំពុងហាត់ការ</span></div>' +
+        '<div class="stat"><b style="color:#16a34a">' + done + '</b><span>បញ្ចប់ហាត់ការ</span></div>' +
+        '<div class="stat"><b style="color:#0f766e">' + withCert + '</b><span>មានលិខិតក្រុមហ៊ុន</span></div>' +
+      '</div>';
+  }
+
+  const stOpts = meta.statuses.map(st =>
+    '<option value="' + st + '"' + (f.st === st ? " selected" : "") + '>' + (st === "ALL" ? "គ្រប់ស្ថានភាព" : st) + '</option>'
+  ).join("");
+
+  document.getElementById("view-" + type).innerHTML =
+    topStats +
+    '<div class="card"><div class="toolbar rec">' +
+      '<div class="search"><label>🔍 ស្វែងរក</label><input value="' + esc(f.q) + '" placeholder="ឈ្មោះសិស្ស, ID, បន្ទប់, ក្រុមហ៊ុន, ម្ចាស់ជំនួយ..." oninput="S.filters[\'' + type + '\'].q=this.value;renderRecordsList(\'' + type + '\')"></div>' +
+      '<div><label>ស្ថានភាព</label><select onchange="S.filters[\'' + type + '\'].st=this.value;renderRecordsList(\'' + type + '\')">' + stOpts + '</select></div>' +
+      '<button class="btn btn-gray" onclick="loadRecordsTab(\'' + type + '\',true)">🔄 ទាញថ្មី</button>' +
+      (canEdit(type) ? '<button class="btn btn-teal" onclick="openRecordForm(\'' + type + '\',null)">' + meta.addLabel + '</button>' : '<div></div>') +
+    '</div></div>' +
+    '<div id="list-' + type + '" class="list"></div>';
+
+  renderRecordsList(type);
+}
+
+function renderRecordsList(type) {
+  const meta = MOD_META[type];
+  const f = S.filters[type];
+  const q = f.q.trim().toLowerCase();
+  const rows = (S.records[type] || []).filter(r => {
+    if (f.st !== "ALL" && r[meta.statusField] !== f.st) return false;
+    if (q && Object.values(r).join(" ").toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+
+  const el = document.getElementById("list-" + type);
+  if (!rows.length) { el.innerHTML = '<div class="card empty">មិនទាន់មានកំណត់ត្រាទេ។</div>'; return; }
+
+  const editable = canEdit(type);
+  const isAdmin = S.user && S.user.role === "ADMIN";
+
+  el.innerHTML = rows.map(r => {
+    const id = r[meta.key];
+    let sub = "", extra = "", warn = false, btns = "";
+
+    if (type === "boarders") {
+      sub = '🚪 បន្ទប់ <b>' + esc(r.Room_No || "មិនទាន់ដាក់") + '</b> • គ្រែ <b>' + esc(r.Bed_No || "-") + '</b>';
+      extra = 'ចូល៖ ' + esc(r.Check_In_Date || "-") + (r.Check_Out_Date ? ' • ចេញ៖ ' + esc(r.Check_Out_Date) : "") +
+        (r.Emergency_Phone ? ' • 📞 ' + esc(r.Emergency_Phone) : "") + (r.Remarks ? ' • ' + esc(r.Remarks) : "");
+      if (editable && r.Status === "Active") {
+        btns += '<button class="btn btn-amber btn-sm" onclick="quickCheckOut(\'' + esc(id) + '\')">🚪 ចេញ</button>';
+      }
+    } else if (type === "supports") {
+      const d = r.Status === "Active" ? daysUntil(r.End_Date) : null;
+      warn = d !== null && d <= 30;
+      sub = '🤝 <b>' + esc(r.Support_Type) + '</b> — ' + esc(r.Donor_Sponsor || "-") + (r.Amount_Or_Item ? ' (' + esc(r.Amount_Or_Item) + ')' : "");
+      extra = 'រយៈពេល៖ ' + esc(r.Start_Date || "-") + ' → ' + esc(r.End_Date || "-") +
+        (warn ? ' <span class="pill p-amber">' + (d < 0 ? "ហួសកំណត់ " + Math.abs(d) + " ថ្ងៃ" : "សល់ " + d + " ថ្ងៃ") + '</span>' : "") +
+        (r.Remarks ? ' • ' + esc(r.Remarks) : "");
+    } else if (type === "internships") {
+      sub = '🏭 <b>' + esc(r.Company_Name) + '</b>' + (r.Skill ? ' (' + esc(r.Skill) + ')' : "") +
+        (r.Company_Evaluation ? ' • វាយតម្លៃ៖ <b>' + esc(r.Company_Evaluation) + '</b>' : "");
+      extra = 'រយៈពេល៖ ' + esc(r.Start_Date || "-") + ' → ' + esc(r.End_Date || "-") +
+        (r.Supervisor_Name ? ' • អ្នកណែនាំ៖ ' + esc(r.Supervisor_Name) + (r.Supervisor_Phone ? " (" + esc(r.Supervisor_Phone) + ")" : "") : "") +
+        (r.Company_Cert_No ? ' • លេខលិខិត៖ ' + esc(r.Company_Cert_No) : "");
+      if (r.Company_Cert_URL) {
+        btns += '<a class="btn btn-teal btn-sm" style="text-decoration:none" href="' + esc(r.Company_Cert_URL) + '" target="_blank">📎 លិខិតបញ្ជាក់</a>';
+      } else if (r.Internship_Status === "Completed") {
+        warn = true;
+        extra += ' <span class="pill p-amber">⚠️ មិនទាន់ Upload លិខិតក្រុមហ៊ុន</span>';
+      }
+    }
+
+    if (editable) btns += '<button class="btn btn-blue btn-sm" onclick="openRecordForm(\'' + type + '\',\'' + esc(id) + '\')">✏️ កែ</button>';
+    if (isAdmin) btns += '<button class="btn btn-red btn-sm" onclick="deleteRecord(\'' + type + '\',\'' + esc(id) + '\')">🗑️</button>';
+
+    return '<div class="item' + (warn ? " warn" : "") + '">' +
+      '<div class="item-main">' +
+        '<div class="item-title">' + esc(r.Student_Name || r.Student_ID) + ' <span style="font-size:12px;color:#64748b">(' + esc(r.Student_ID) + ')</span> ' + statusPill(r[meta.statusField]) + '</div>' +
+        '<div class="item-sub">' + sub + '</div>' +
+        '<div class="item-meta">' + esc(id) + (r.Generation ? ' • ជំនាន់ ' + esc(r.Generation) : "") + ' • ' + extra + '</div>' +
+      '</div>' +
+      '<div class="item-actions">' + btns + '</div>' +
+    '</div>';
+  }).join("");
+}
+
+function openRecordForm(type, id) {
+  const meta = MOD_META[type];
+  const r = id ? ((S.records[type] || []).find(x => x[meta.key] === id) || {}) : {};
+  const f = (n, l, o) => fieldHtml("rf", n, l, r[n], o);
+  let fields = f("Student_ID", "សិស្ស (ជ្រើស Student ID) *", { list: "dlStudents", placeholder: "វាយឈ្មោះ ឬ DBSBG...", wide: true });
+
+  if (type === "boarders") {
+    fields +=
+      f("Room_No", "លេខបន្ទប់ (Room_No)", { list: "dlRooms", placeholder: "ឧ. B-101" }) +
+      f("Bed_No", "លេខគ្រែ (Bed_No)", { placeholder: "ឧ. 1" }) +
+      f("Check_In_Date", "ថ្ងៃចូលស្នាក់នៅ", { type: "date" }) +
+      f("Check_Out_Date", "ថ្ងៃចេញ", { type: "date" }) +
+      f("Status", "ស្ថានភាព", { select: ["Active", "Checked Out"] }) +
+      f("Emergency_Phone", "លេខទូរស័ព្ទបន្ទាន់") +
+      f("Remarks", "កំណត់ចំណាំ", { wide: true, textarea: true });
+  } else if (type === "supports") {
+    fields +=
+      f("Support_Type", "ប្រភេទការឧបត្ថម្ភ *", { select: ["", "Scholarship", "Food", "Accommodation", "Transportation", "Tools / Materials", "Cash", "Other"] }) +
+      f("Donor_Sponsor", "ម្ចាស់ជំនួយ / អ្នកឧបត្ថម្ភ") +
+      f("Amount_Or_Item", "ចំនួនទឹកប្រាក់ ឬ សម្ភារៈ") +
+      f("Status", "ស្ថានភាព", { select: ["Active", "Completed", "Suspended"] }) +
+      f("Start_Date", "ថ្ងៃចាប់ផ្តើម", { type: "date" }) +
+      f("End_Date", "ថ្ងៃផុតកំណត់", { type: "date" }) +
+      f("Remarks", "កំណត់ចំណាំ", { wide: true, textarea: true });
+  } else if (type === "internships") {
+    fields +=
+      f("Company_Name", "ឈ្មោះក្រុមហ៊ុន / យានដ្ឋាន *", { wide: true }) +
+      f("Company_Address", "អាសយដ្ឋានក្រុមហ៊ុន", { wide: true }) +
+      f("Skill", "ជំនាញ", { select: [""].concat(S.lookups.skills) }) +
+      f("Internship_Status", "ស្ថានភាពហាត់ការ", { select: ["Planned", "Ongoing", "Completed", "Cancelled"] }) +
+      f("Supervisor_Name", "ឈ្មោះអ្នកណែនាំក្រុមហ៊ុន") +
+      f("Supervisor_Phone", "ទូរស័ព្ទអ្នកណែនាំ") +
+      f("Start_Date", "ថ្ងៃចាប់ផ្តើមហាត់ការ", { type: "date" }) +
+      f("End_Date", "ថ្ងៃបញ្ចប់ហាត់ការ", { type: "date" }) +
+      f("Company_Evaluation", "ការវាយតម្លៃពីក្រុមហ៊ុន", { select: ["", "Excellent", "Very Good", "Good", "Fair", "Poor"] }) +
+      f("Company_Cert_No", "លេខលិខិតបញ្ជាក់ក្រុមហ៊ុន") +
+      f("Remarks", "កំណត់ចំណាំ", { wide: true, textarea: true });
+  }
+
+  let extra = "";
+  if (type === "internships") {
+    extra = '<div class="upload-box">' +
+      '<div style="font-size:13px;font-weight:700;color:#1e3a8a;margin-bottom:6px">📎 លិខិតបញ្ជាក់ការហាត់ការពីក្រុមហ៊ុន (PDF / JPG / PNG ≤ 10MB)</div>' +
+      (r.Company_Cert_URL ? '<div style="margin-bottom:8px;font-size:13px">✅ មានឯកសារស្រាប់៖ <a href="' + esc(r.Company_Cert_URL) + '" target="_blank">បើកមើលលិខិតបញ្ជាក់</a></div>' : "") +
+      (id
+        ? '<input type="file" id="certFile" accept=".pdf,image/jpeg,image/png,image/webp"><button class="btn btn-teal btn-sm" style="margin-top:8px" id="btnUpCert" onclick="uploadCert(\'' + esc(id) + '\')">⬆️ Upload ទៅ Google Drive</button>'
+        : '<div style="font-size:12px;color:#475569">ℹ️ សូមចុច «រក្សាទុក» ជាមុនសិន ទើបអាច Upload លិខិតបញ្ជាក់ក្រុមហ៊ុនបាន។</div>') +
+    '</div>';
+  }
+
+  openModal(
+    (id ? "✏️ កែប្រែ " : "➕ បន្ថែម ") + meta.title + (id ? " (" + id + ")" : ""),
+    '<div class="grid">' + fields + '</div>' + extra,
+    '<button class="btn btn-gray" onclick="closeModal()">បោះបង់</button>' +
+    '<button class="btn btn-green" id="btnSaveRec" onclick="saveRecordForm(\'' + type + '\',\'' + esc(id || "") + '\')">💾 រក្សាទុក</button>'
+  );
+}
+
+function saveRecordForm(type, id) {
+  const meta = MOD_META[type];
+  const keysMap = {
+    boarders: ["Student_ID", "Room_No", "Bed_No", "Check_In_Date", "Check_Out_Date", "Status", "Emergency_Phone", "Remarks"],
+    supports: ["Student_ID", "Support_Type", "Donor_Sponsor", "Amount_Or_Item", "Start_Date", "End_Date", "Status", "Remarks"],
+    internships: ["Student_ID", "Skill", "Company_Name", "Company_Address", "Supervisor_Name", "Supervisor_Phone", "Start_Date", "End_Date", "Company_Evaluation", "Company_Cert_No", "Internship_Status", "Remarks"]
+  };
+  const rec = {};
+  if (id) rec[meta.key] = id;
+  keysMap[type].forEach(k => { const el = document.getElementById("rf_" + k); if (el) rec[k] = el.value.trim(); });
+
+  const btn = document.getElementById("btnSaveRec");
+  btn.disabled = true; btn.textContent = "⏳ កំពុងរក្សាទុក...";
+  google.script.run.withSuccessHandler(function (res) {
+    toast(res.message);
+    closeModal();
+    loadRecordsTab(type, true);
+    if (type === "boarders") refreshBootstrap();
+  }).withFailureHandler(function (e) {
+    btn.disabled = false; btn.textContent = "💾 រក្សាទុក";
+    onFail(e);
+  }).apiSaveRecord(S.pin, type, rec);
+}
+
+function quickCheckOut(id) {
+  const r = (S.records.boarders || []).find(x => x.Boarder_ID === id);
+  if (!r || !confirm("បញ្ជាក់ឱ្យ " + (r.Student_Name || r.Student_ID) + " ចេញពីអន្តេវាសិកដ្ឋាន?")) return;
+  const copy = Object.assign({}, r, { Status: "Checked Out", Check_Out_Date: "" });
+  google.script.run.withSuccessHandler(function (res) {
+    toast(res.message);
+    loadRecordsTab("boarders", true);
+    refreshBootstrap();
+  }).withFailureHandler(onFail).apiSaveRecord(S.pin, "boarders", copy);
+}
+
+function deleteRecord(type, id) {
+  if (!confirm("⚠️ តើអ្នកពិតជាចង់លុបកំណត់ត្រា " + id + " មែនទេ?")) return;
+  google.script.run.withSuccessHandler(function (res) {
+    toast(res.message);
+    loadRecordsTab(type, true);
+    if (type === "boarders") refreshBootstrap();
+  }).withFailureHandler(onFail).apiDeleteRecord(S.pin, type, id);
+}
+
+function uploadCert(internshipId) {
+  const inp = document.getElementById("certFile");
+  const file = inp && inp.files && inp.files[0];
+  if (!file) { toast("⚠️ សូមជ្រើសរើសឯកសារ PDF ឬ រូបភាពជាមុនសិន!"); return; }
+  if (file.size > 10 * 1024 * 1024) { toast("⚠️ ឯកសារធំជាង 10MB!"); return; }
+
+  const btn = document.getElementById("btnUpCert");
+  btn.disabled = true; btn.textContent = "⏳ កំពុង Upload ទៅ Drive...";
+  const reader = new FileReader();
+  reader.onload = function () {
+    const base64 = String(reader.result || "").split(",")[1] || "";
+    google.script.run.withSuccessHandler(function (res) {
+      toast(res.message, 4500);
+      closeModal();
+      loadRecordsTab("internships", true);
+    }).withFailureHandler(function (e) {
+      btn.disabled = false; btn.textContent = "⬆️ Upload ទៅ Google Drive";
+      onFail(e);
+    }).apiUploadCert(S.pin, internshipId, file.name, file.type, base64);
+  };
+  reader.readAsDataURL(file);
+}
+</script></body>
+</html>
