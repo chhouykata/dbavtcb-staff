@@ -176,6 +176,7 @@
 <button class="tab" id="tab-director" onclick="switchTab('director')">📊 របាយការណ៍នាយក</button>
 <button class="tab" id="tab-reports" onclick="switchTab('reports')">📑 Salabalath &amp; SDF3</button>
 <button class="tab" id="tab-docs" onclick="switchTab('docs')">🖨️ បោះពុម្ពឯកសារ &amp; ID Card</button>
+<button class="tab" id="tab-cleaning" onclick="switchTab('cleaning')">🧹 វេនសម្អាត</button>
 <button class="tab hidden" id="tab-admin" onclick="switchTab('admin')">⚙️ គ្រប់គ្រងប្រព័ន្ធ (Admin)</button>
 </nav>
 
@@ -214,6 +215,7 @@ onkeydown="if(event.key==='Enter')doLogin()">
 <section id="view-director" class="view hidden"></section>
 <section id="view-reports" class="view hidden"></section>
 <section id="view-docs" class="view hidden"></section>
+<section id="view-cleaning" class="view hidden"></section>
 <section id="view-admin" class="view hidden"></section>
 </div>
 </main>
@@ -460,6 +462,7 @@ function showLoginForm(msg) {
   }
   P.token = ""; P.pin = ""; P.transferCode = ""; P.data = null; P.salData = null; P.sdfData = null;
   if (typeof ADM !== "undefined") ADM.data = null;
+  if (typeof CLN !== "undefined") CLN.data = null;
   document.getElementById("loginPin").value = "";
   showLoginForm("");
   }
@@ -502,6 +505,7 @@ function showLoginForm(msg) {
   else if (id === "director") renderDirectorTab();
   else if (id === "reports") renderReportsTab();
   else if (id === "docs") renderDocsTab();
+  else if (id === "cleaning") renderCleaningTab();
   else if (id === "admin") renderAdminTab();
   }
   
@@ -5408,5 +5412,828 @@ if (docType === "idcard") {
   extraCss: isLand ? "@page{size:A4 landscape;margin:0}" : "@page{size:A4 portrait;margin:0}"
   };
   }
-  </script></body>
+  </script><script>
+
+const CLN = {
+  data: null,
+  sub: "board",   
+  q: ""
+};
+
+function renderCleaningTab() {
+  const view = document.getElementById("view-cleaning");
+  if (!view) return;
+  if (!CLN.data) {
+    view.innerHTML = '<div class="card empty">⏳ កំពុងទាញទិន្នន័យវេនសម្អាត និងសម្ភារៈ...</div>';
+    loadCleaningData(false);
+    return;
+  }
+  drawCleaningUI();
+}
+
+function loadCleaningData(silent) {
+  const view = document.getElementById("view-cleaning");
+  if (!silent && view && !CLN.data) {
+    view.innerHTML = '<div class="card empty">⏳ កំពុងទាញទិន្នន័យវេនសម្អាត...</div>';
+  }
+  google.script.run.withSuccessHandler(function (res) {
+    CLN.data = res;
+    drawCleaningUI();
+  }).withFailureHandler(function (e) {
+    if (view) view.innerHTML = '<div class="card empty" style="color:#dc2626">❌ ' + esc(e && e.message ? e.message : String(e)) + '</div>';
+    onFail(e);
+  }).apiCleaningGetData(P.token || P.pin);
+}
+
+function clnModeName(mode) {
+  const m = String(mode || "").toUpperCase();
+  if (m === "FULL_9") return "បង្វិលជុំវិញទាំង ៩ ទីតាំង (Full 9)";
+  if (m === "CLUSTER_SHIFT") return "បង្វិលដុំ Group A ↔ C ↔ B";
+  return "បង្វិលក្នុង ៣ ទីតាំងតាមក្រុម A/C/B";
+}
+
+function clnSubTab(sub) {
+  CLN.sub = sub;
+  drawCleaningUI();
+}
+
+function drawCleaningUI() {
+  const view = document.getElementById("view-cleaning");
+  const d = CLN.data;
+  if (!view || !d) return;
+  const perm = d.perm || {};
+  const cfg = d.config || {};
+  const members = d.members || [];
+  const zones = d.zones || [];
+  const teams = d.teams || [];
+  const tools = d.tools || [];
+
+  const linkedCnt = members.filter(function (m) { return !!m.studentId; }).length;
+  const unlinkedCnt = members.length - linkedCnt;
+  const assignedIds = {};
+  const assignedNorm = {};
+  members.forEach(function (m) {
+    if (m.studentId) assignedIds[m.studentId.toUpperCase()] = true;
+    assignedNorm[String(m.nameKh || "").replace(/\s+/g, "").toLowerCase()] = true;
+  });
+  const unassignedActive = (d.activeStudents || []).filter(function (s) {
+    return !assignedIds[String(s.id || "").toUpperCase()] && !assignedNorm[String(s.kh || "").replace(/\s+/g, "").toLowerCase()];
+  });
+
+  const permBadge = perm.isAdmin
+    ? '<span class="pill p-blue">👑 Admin (សិទ្ធិពេញ)</span>'
+    : (perm.canEdit || perm.canRotate)
+      ? '<span class="pill p-green">✅ សិទ្ធិ៖ ' + [perm.canEdit ? "កែសិស្ស/សម្ភារៈ" : "", perm.canRotate ? "Rotate វេន" : ""].filter(Boolean).join(" + ") + '</span>'
+      : '<span class="pill p-gray">👁️ មើល & បោះពុម្ព</span>';
+
+  let html =
+    '<div class="card" style="background:linear-gradient(135deg,#0f172a,#1e3a8a 65%,#0f766e);color:#fff;margin-bottom:14px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">' +
+        '<div>' +
+          '<h2 style="margin:0 0 4px;font-size:19px">🧹 ប្រព័ន្ធគ្រប់គ្រងវេនសម្អាតសិស្ស (Cleaning Duty &amp; Rotation)</h2>' +
+          '<div style="font-size:13px;opacity:.92">📅 <b>' + esc(cfg.periodLabel || "វេនបច្ចុប្បន្ន") + '</b>' +
+            (cfg.effectiveFrom ? (' • ' + esc(cfg.effectiveFrom) + (cfg.effectiveTo ? (' → ' + esc(cfg.effectiveTo)) : '')) : '') +
+            ' • 🔄 ' + esc(clnModeName(cfg.defaultMode)) +
+            (cfg.autoRotateEnabled ? ' • <span style="background:#16a34a;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700">⏰ Auto-Rotate ON</span>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">' +
+          permBadge +
+          (perm.canRotate ? '<button class="btn" style="background:#f59e0b;color:#0f172a;font-weight:700" onclick="openCleaningRotateModal()">🔄 Rotate វេនថ្មី</button>' : '') +
+          (perm.canEdit ? '<button class="btn btn-green" onclick="openCleaningAddModal(\'\')">➕ បន្ថែមសិស្ស</button>' : '') +
+          '<button class="btn" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3)" onclick="printCleaningRoster()">🖨️ បោះពុម្ព A4</button>' +
+          '<button class="btn" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3)" onclick="loadCleaningData(false)">🔄 ទាញថ្មី</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="kpi-grid" style="margin-bottom:14px">' +
+      '<div class="kpi"><b style="color:#1e3a8a">' + zones.length + '</b><span>ទីតាំងសម្អាតសរុប</span></div>' +
+      '<div class="kpi"><b style="color:#16a34a">' + members.length + '</b><span>សិស្សក្នុងវេនសម្អាត</span></div>' +
+      '<div class="kpi"><b style="color:#0891b2">' + linkedCnt + '/' + members.length + '</b><span>ភ្ជាប់ Student ID (Module 5)</span></div>' +
+      '<div class="kpi"><b style="color:#d97706">' + unassignedActive.length + '</b><span>សិស្ស Active មិនទាន់មានវេន</span></div>' +
+      '<div class="kpi"><b style="color:#7c3aed">' + tools.length + '</b><span>ប្រភេទសម្ភារៈសម្អាត</span></div>' +
+    '</div>' +
+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center">' +
+      '<button class="btn ' + (CLN.sub === "board" ? "btn-primary" : "btn-gray") + '" onclick="clnSubTab(\'board\')">🧹 ក្ដារវេន ៩ ទីតាំង</button>' +
+      '<button class="btn ' + (CLN.sub === "tools" ? "btn-primary" : "btn-gray") + '" onclick="clnSubTab(\'tools\')">🧰 សម្ភារៈ (' + tools.length + ') &amp; ទីតាំង</button>' +
+      '<button class="btn ' + (CLN.sub === "history" ? "btn-primary" : "btn-gray") + '" onclick="clnSubTab(\'history\')">📜 ប្រវត្តិ Rotate (' + (d.history || []).length + ')</button>' +
+      (perm.canConfig ? '<button class="btn ' + (CLN.sub === "settings" ? "btn-primary" : "btn-gray") + '" onclick="clnSubTab(\'settings\')">⚙️ កំណត់សិទ្ធិ &amp; ស្វ័យប្រវត្តិ (Admin)</button>' : '') +
+      (perm.canEdit && unlinkedCnt > 0 ? '<button class="btn btn-amber" style="margin-left:auto" onclick="syncCleaningStudentIds()">🔗 ភ្ជាប់ Student ID អូតូ (' + unlinkedCnt + ')</button>' : '') +
+    '</div>';
+
+  if (CLN.sub === "board") html += renderCleaningBoardHtml(d, unassignedActive);
+  else if (CLN.sub === "tools") html += renderCleaningToolsHtml(d);
+  else if (CLN.sub === "history") html += renderCleaningHistoryHtml(d);
+  else if (CLN.sub === "settings" && perm.canConfig) html += renderCleaningSettingsHtml(d);
+
+  view.innerHTML = html;
+}
+
+function renderCleaningBoardHtml(d, unassignedActive) {
+  const perm = d.perm || {};
+  const zones = d.zones || [];
+  const teams = d.teams || [];
+  const members = d.members || [];
+  const tools = d.tools || [];
+  const nextZoneMap = d.nextZoneMap || {};
+  const q = String(CLN.q || "").trim().toLowerCase();
+
+  const zoneById = {};
+  zones.forEach(function (z) { zoneById[z.id] = z; });
+  const teamByZone = {};
+  teams.forEach(function (t) { teamByZone[t.zoneId] = t; });
+  const memByTeam = {};
+  members.forEach(function (m) {
+    if (!memByTeam[m.teamId]) memByTeam[m.teamId] = [];
+    memByTeam[m.teamId].push(m);
+  });
+
+  let html =
+    '<div class="card" style="margin-bottom:14px;padding:12px 14px">' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+        '<input type="text" value="' + esc(CLN.q) + '" placeholder="🔍 ស្វែងរកឈ្មោះសិស្ស ឬ ID ក្នុងវេនសម្អាត..." oninput="CLN.q=this.value;drawCleaningUI()" style="flex:1;min-width:220px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13.5px">' +
+        (CLN.q ? '<button class="btn btn-gray" onclick="CLN.q=\'\';drawCleaningUI()">✕ សម្អាត</button>' : '') +
+        (perm.canEdit && unassignedActive.length ? '<button class="btn btn-amber" onclick="openUnassignedStudentsModal()">👥 សិស្សមិនទាន់មានវេន (' + unassignedActive.length + ')</button>' : '') +
+      '</div>' +
+    '</div>';
+
+  const clusterDefs = [
+    { code: "A", bg: "#f1f5f9", border: "#94a3b8", title: "Group A" },
+    { code: "C", bg: "#ecfeff", border: "#38bdf8", title: "Group C" },
+    { code: "B", bg: "#fdf2f8", border: "#f472b6", title: "Group B" }
+  ];
+
+  clusterDefs.forEach(function (cl) {
+    const cZones = zones.filter(function (z) { return z.cluster === cl.code && String(z.status).toLowerCase() === "active"; });
+    if (!cZones.length) return;
+    const supName = cZones[0].supervisor || "";
+    html +=
+      '<div class="card" style="margin-bottom:16px;background:' + cl.bg + ';border:1.5px solid ' + cl.border + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:6px">' +
+          '<div style="font-size:16px;font-weight:700;color:#0f172a">🏷️ ' + esc(cl.title) + ' — <span style="color:#1e3a8a">' + esc(supName) + '</span></div>' +
+          '<span class="pill p-blue">' + cZones.length + ' ទីតាំង</span>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:12px">';
+
+    cZones.forEach(function (z) {
+      const tm = teamByZone[z.id];
+      const allMems = tm ? (memByTeam[tm.id] || []) : [];
+      const shownMems = q ? allMems.filter(function (m) {
+        return (m.nameKh || "").toLowerCase().indexOf(q) !== -1 || (m.studentId || "").toLowerCase().indexOf(q) !== -1;
+      }) : allMems;
+
+      const nextZId = tm ? nextZoneMap[tm.id] : "";
+      const nextZ = nextZId ? zoneById[nextZId] : null;
+      const zTools = tools.filter(function (t) { return (t.qty && t.qty[z.id] > 0); });
+
+      html +=
+        '<div style="background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;box-shadow:0 2px 6px rgba(15,23,42,.05);display:flex;flex-direction:column">' +
+          '<div style="background:' + esc(z.color || "#1e3a8a") + ';color:#fff;padding:10px 12px">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+              '<div style="font-weight:700;font-size:15px">' + esc(z.nameKh) + '</div>' +
+              '<span style="background:rgba(255,255,255,.22);padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700">' + allMems.length + ' នាក់</span>' +
+            '</div>' +
+            '<div style="font-size:11.5px;opacity:.9;margin-top:2px">' + esc(tm ? tm.name : z.id) +
+              (nextZ ? (' • ⏭️ វេនក្រោយ៖ ' + esc(nextZ.nameKh)) : '') +
+            '</div>' +
+          '</div>' +
+          '<div style="padding:10px 12px;flex:1">';
+
+      if (!shownMems.length) {
+        html += '<div style="color:#94a3b8;font-size:12.5px;text-align:center;padding:14px 0">' + (q ? "គ្មានសិស្សត្រូវនឹងពាក្យស្វែងរក" : "មិនទាន់មានសិស្សទេ") + '</div>';
+      } else {
+        shownMems.forEach(function (m, idx) {
+          const isLead = String(m.role).toLowerCase() === "leader";
+          html +=
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 0;border-bottom:1px dashed #e2e8f0;font-size:13px">' +
+              '<div style="min-width:0">' +
+                '<span style="color:#64748b;font-size:11.5px;margin-right:4px">' + (idx + 1) + '.</span>' +
+                (isLead ? '<span title="ប្រធានក្រុម">⭐ </span>' : '') +
+                '<b style="color:#0f172a">' + esc(m.nameKh) + '</b> ' +
+                (m.studentId
+                  ? '<span style="font-size:10.5px;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;padding:1px 5px;border-radius:6px">' + esc(m.studentId) + '</span>'
+                  : '<span style="font-size:10.5px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;padding:1px 5px;border-radius:6px" title="មិនទាន់ភ្ជាប់ Student ID">មិនទាន់ភ្ជាប់ ID</span>') +
+              '</div>' +
+              (perm.canEdit
+                ? '<div style="display:flex;gap:3px;flex-shrink:0">' +
+                    '<button class="btn btn-gray" style="padding:2px 6px;font-size:11px" title="កែ/ផ្លាស់ទី/ភ្ជាប់ ID" onclick="openCleaningEditMemberModal(\'' + esc(m.id) + '\')">✏️</button>' +
+                    '<button class="btn" style="padding:2px 6px;font-size:11px;background:#fee2e2;color:#b91c1c" title="ដកចេញ" onclick="removeCleaningMember(\'' + esc(m.id) + '\',\'' + esc(m.nameKh) + '\')">✕</button>' +
+                  '</div>'
+                : '') +
+            '</div>';
+        });
+      }
+
+      if (zTools.length) {
+        html += '<div style="margin-top:8px;padding-top:7px;border-top:1px solid #f1f5f9;font-size:11.5px;color:#475569"><b>🧰 សម្ភារៈ៖</b> ' +
+          zTools.map(function (t) { return esc(t.nameKh || t.nameEn) + ' (' + t.qty[z.id] + ')'; }).join(' • ') +
+        '</div>';
+      }
+
+      html += '</div>';
+      if (perm.canEdit && tm) {
+        html += '<div style="padding:8px 12px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:right">' +
+          '<button class="btn btn-gray" style="padding:5px 10px;font-size:12px" onclick="openCleaningAddModal(\'' + esc(tm.id) + '\')">➕ បន្ថែមសិស្សក្នុងទីតាំងនេះ</button>' +
+        '</div>';
+      }
+      html += '</div>';
+    });
+
+    html += '</div></div>';
+  });
+
+  return html;
+}
+
+function renderCleaningToolsHtml(d) {
+  const perm = d.perm || {};
+  const zones = d.zones || [];
+  const tools = d.tools || [];
+  const ro = perm.canEdit ? "" : " disabled";
+
+  let html =
+    '<div class="card" style="margin-bottom:16px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">' +
+        '<div><h3 style="margin:0;color:#1e3a8a">🧰 តារាងសម្ភារៈសម្អាតតាមទីតាំង (Z1–Z9)</h3>' +
+        '<div style="font-size:12px;color:#64748b">សម្ភារៈដែលមានចំនួន &gt; 0 នឹងបង្ហាញស្វ័យប្រវត្តិជូនសិស្សក្នុង Module 5 តាមទីតាំងវេនរបស់ខ្លួន!</div></div>' +
+        (perm.canEdit
+          ? '<div style="display:flex;gap:8px"><button class="btn btn-gray" onclick="addCleaningToolRow()">➕ បន្ថែមសម្ភារៈថ្មី</button><button class="btn btn-green" onclick="saveCleaningToolsNow()">💾 រក្សាទុកសម្ភារៈ</button></div>'
+          : '') +
+      '</div>' +
+      '<div style="overflow-x:auto"><table class="tbl" id="clnToolsTbl" style="width:100%;font-size:12.5px">' +
+        '<thead><tr><th style="width:36px">#</th><th>ឈ្មោះខ្មែរ</th><th>English</th>' +
+        zones.map(function (z) {
+          return '<th style="background:' + esc(z.color) + ';color:#fff;font-size:11px;min-width:56px">' + esc(z.nameKh) + '</th>';
+        }).join('') +
+        '<th>សរុប</th>' + (perm.canEdit ? '<th></th>' : '') + '</tr></thead><tbody id="clnToolsBody">';
+
+  tools.forEach(function (t, idx) {
+    html += clnToolRowHtml(t, idx, zones, perm.canEdit);
+  });
+
+  html += '</tbody></table></div></div>';
+
+  
+  html +=
+    '<div class="card">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">' +
+        '<h3 style="margin:0;color:#1e3a8a">📍 កែឈ្មោះទីតាំងសម្អាត ពណ៌ និងគ្រូទទួលបន្ទុក</h3>' +
+        (perm.canEdit ? '<button class="btn btn-primary" onclick="saveCleaningZonesNow()">💾 រក្សាទុកទីតាំង &amp; គ្រូ</button>' : '') +
+      '</div>' +
+      '<div style="overflow-x:auto"><table class="tbl" style="width:100%;font-size:12.5px"><thead><tr>' +
+        '<th>ID</th><th>ទីតាំង (ខ្មែរ)</th><th>English</th><th>ក្រុម</th><th>គ្រូទទួលបន្ទុក</th><th>ពណ៌</th>' +
+      '</tr></thead><tbody id="clnZonesBody">';
+
+  zones.forEach(function (z) {
+    html +=
+      '<tr data-zid="' + esc(z.id) + '" data-order="' + esc(z.order) + '">' +
+        '<td><b>' + esc(z.id) + '</b></td>' +
+        '<td><input class="cz-kh" value="' + esc(z.nameKh) + '"' + ro + ' style="width:150px;padding:5px;border:1px solid #cbd5e1;border-radius:6px"></td>' +
+        '<td><input class="cz-en" value="' + esc(z.nameEn) + '"' + ro + ' style="width:150px;padding:5px;border:1px solid #cbd5e1;border-radius:6px"></td>' +
+        '<td><select class="cz-cl"' + ro + ' style="padding:5px;border:1px solid #cbd5e1;border-radius:6px">' +
+          ["A", "C", "B"].map(function (c) { return '<option value="' + c + '"' + (z.cluster === c ? " selected" : "") + '>Group ' + c + '</option>'; }).join("") +
+        '</select></td>' +
+        '<td><input class="cz-sup" value="' + esc(z.supervisor) + '"' + ro + ' style="width:165px;padding:5px;border:1px solid #cbd5e1;border-radius:6px"></td>' +
+        '<td><input class="cz-col" type="color" value="' + esc(z.color || "#1e3a8a") + '"' + ro + ' style="width:42px;height:30px;border:none;cursor:pointer"></td>' +
+      '</tr>';
+  });
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+function clnToolRowHtml(t, idx, zones, canEdit) {
+  const ro = canEdit ? "" : " disabled";
+  const q = t.qty || {};
+  const tot = zones.reduce(function (s, z) { return s + (Number(q[z.id]) || 0); }, 0);
+  return '<tr data-tid="' + esc(t.id || "") + '">' +
+    '<td style="text-align:center">' + (idx + 1) + '</td>' +
+    '<td><input class="ct-kh" value="' + esc(t.nameKh || "") + '"' + ro + ' style="width:140px;padding:5px;border:1px solid #cbd5e1;border-radius:6px"></td>' +
+    '<td><input class="ct-en" value="' + esc(t.nameEn || "") + '"' + ro + ' style="width:130px;padding:5px;border:1px solid #cbd5e1;border-radius:6px"></td>' +
+    zones.map(function (z) {
+      const v = Number(q[z.id]) || 0;
+      return '<td style="text-align:center"><input type="number" min="0" class="ct-q" data-z="' + esc(z.id) + '" value="' + (v || "") + '" placeholder="0"' + ro + ' oninput="recalcToolRowTotal(this)" style="width:48px;text-align:center;padding:4px;border:1px solid #cbd5e1;border-radius:6px"></td>';
+    }).join("") +
+    '<td class="ct-tot" style="text-align:center;font-weight:700;color:#1e3a8a">' + tot + '</td>' +
+    (canEdit ? '<td><button class="btn" style="padding:3px 7px;background:#fee2e2;color:#b91c1c;font-size:11px" onclick="this.closest(\'tr\').remove()">✕</button></td>' : '') +
+  '</tr>';
+}
+
+function recalcToolRowTotal(inp) {
+  const tr = inp.closest("tr");
+  if (!tr) return;
+  let sum = 0;
+  tr.querySelectorAll(".ct-q").forEach(function (el) { sum += Math.max(0, parseInt(el.value, 10) || 0); });
+  const cell = tr.querySelector(".ct-tot");
+  if (cell) cell.textContent = sum;
+}
+
+function addCleaningToolRow() {
+  const tb = document.getElementById("clnToolsBody");
+  if (!tb || !CLN.data) return;
+  const idx = tb.querySelectorAll("tr").length;
+  tb.insertAdjacentHTML("beforeend", clnToolRowHtml({ id: "", nameKh: "", nameEn: "", qty: {} }, idx, CLN.data.zones || [], true));
+}
+
+function saveCleaningToolsNow() {
+  const rows = [];
+  document.querySelectorAll("#clnToolsBody tr").forEach(function (tr) {
+    const kh = tr.querySelector(".ct-kh").value.trim();
+    const en = tr.querySelector(".ct-en").value.trim();
+    if (!kh && !en) return;
+    const qty = {};
+    tr.querySelectorAll(".ct-q").forEach(function (el) { qty[el.getAttribute("data-z")] = Math.max(0, parseInt(el.value, 10) || 0); });
+    rows.push({ id: tr.getAttribute("data-tid") || "", nameKh: kh, nameEn: en, qty: qty });
+  });
+  toast("⏳ កំពុងរក្សាទុកសម្ភារៈ...");
+  google.script.run.withSuccessHandler(function (res) {
+    toast(res.message || "✅ រក្សាទុករួចរាល់!");
+    loadCleaningData(true);
+  }).withFailureHandler(onFail).apiCleaningSaveTools(P.token || P.pin, rows);
+}
+
+function saveCleaningZonesNow() {
+  const rows = [];
+  document.querySelectorAll("#clnZonesBody tr").forEach(function (tr, i) {
+    rows.push({
+      id: tr.getAttribute("data-zid"),
+      order: Number(tr.getAttribute("data-order")) || (i + 1),
+      nameKh: tr.querySelector(".cz-kh").value.trim(),
+      nameEn: tr.querySelector(".cz-en").value.trim(),
+      cluster: tr.querySelector(".cz-cl").value,
+      supervisor: tr.querySelector(".cz-sup").value.trim(),
+      color: tr.querySelector(".cz-col").value || "#1e3a8a",
+      status: "Active"
+    });
+  });
+  toast("⏳ កំពុងរក្សាទុកទីតាំង & គ្រូទទួលបន្ទុក...");
+  google.script.run.withSuccessHandler(function (res) {
+    toast(res.message || "✅ រក្សាទុករួចរាល់!");
+    loadCleaningData(true);
+  }).withFailureHandler(onFail).apiCleaningSaveZones(P.token || P.pin, rows);
+}
+
+function renderCleaningHistoryHtml(d) {
+  const hist = d.history || [];
+  if (!hist.length) return '<div class="card empty">📜 មិនទាន់មានប្រវត្តិ Rotate វេននៅឡើយទេ។</div>';
+  return '<div class="card"><h3 style="margin:0 0 10px;color:#1e3a8a">📜 ប្រវត្តិការបង្វិលវេនសម្អាត (Rotation Logs)</h3>' +
+    '<div style="overflow-x:auto"><table class="tbl" style="width:100%;font-size:12.5px"><thead><tr>' +
+      '<th>ថ្ងៃម៉ោង</th><th>វេន</th><th>របៀប Rotate</th><th>ប្រភេទ</th><th>អនុវត្តដោយ</th><th>សង្ខេបការបង្វិល</th>' +
+    '</tr></thead><tbody>' +
+    hist.map(function (h) {
+      return '<tr>' +
+        '<td style="white-space:nowrap">' + esc(h.rotatedAt) + '</td>' +
+        '<td><b>' + esc(h.periodLabel) + '</b></td>' +
+        '<td>' + esc(clnModeName(h.mode)) + '</td>' +
+        '<td><span class="pill ' + (h.triggerType === "AUTO" ? "p-green" : "p-blue") + '">' + esc(h.triggerType) + '</span></td>' +
+        '<td>' + esc(h.rotatedBy) + '</td>' +
+        '<td style="font-size:11.5px;color:#475569">' + esc(h.summary) + '</td>' +
+      '</tr>';
+    }).join("") +
+    '</tbody></table></div></div>';
+}
+
+function renderCleaningSettingsHtml(d) {
+  const cfg = d.config || {};
+  const managers = cfg.managers || {};
+  const staff = d.staffUsers || [];
+  const tgList = d.tgRecipients || [];
+  const selCids = {};
+  (cfg.telegramChatIds || []).forEach(function (c) { selCids[String(c).trim()] = true; });
+
+  const days = [[1,"ថ្ងៃចន្ទ"],[2,"ថ្ងៃអង្គារ"],[3,"ថ្ងៃពុធ"],[4,"ថ្ងៃព្រហស្បតិ៍"],[5,"ថ្ងៃសុក្រ"],[6,"ថ្ងៃសៅរ៍"],[7,"ថ្ងៃអាទិត្យ"]];
+
+  return '<div class="card" style="margin-bottom:14px">' +
+      '<h3 style="margin:0 0 10px;color:#1e3a8a">🔐 ១. កំណត់សិទ្ធិគ្រប់គ្រងវេនសម្អាត (Admin Only)</h3>' +
+      '<p style="font-size:12.5px;color:#64748b;margin:0 0 10px">Admin មានសិទ្ធិពេញលេញជាស្រេច។ សូមធីកផ្ដល់សិទ្ធិឱ្យគ្រូ/បុគ្គលិកដែលលោកអ្នកចង់អនុញ្ញាតឱ្យកែសិស្ស/សម្ភារៈ ឬ Rotate វេន៖</p>' +
+      '<div style="overflow-x:auto"><table class="tbl" style="width:100%;font-size:13px"><thead><tr>' +
+        '<th>បុគ្គលិក</th><th>Username</th><th>តួនាទី Portal</th><th style="text-align:center">✏️ កែសិស្ស &amp; សម្ភារៈ</th><th style="text-align:center">🔄 Rotate វេន</th>' +
+      '</tr></thead><tbody id="clnPermBody">' +
+      staff.map(function (u) {
+        const isAdm = String(u.mod4 || "").toUpperCase() === "ADMIN";
+        const g = managers[u.userId] || {};
+        return '<tr data-uid="' + esc(u.userId) + '">' +
+          '<td><b>' + esc(u.staffName) + '</b></td>' +
+          '<td>' + esc(u.username) + '</td>' +
+          '<td><span class="pill ' + (isAdm ? "p-blue" : "p-gray") + '">' + esc(u.mod4) + '</span></td>' +
+          '<td style="text-align:center"><input type="checkbox" class="cp-edit"' + ((isAdm || g.canEdit) ? " checked" : "") + (isAdm ? " disabled" : "") + ' style="width:17px;height:17px"></td>' +
+          '<td style="text-align:center"><input type="checkbox" class="cp-rot"' + ((isAdm || g.canRotate) ? " checked" : "") + (isAdm ? " disabled" : "") + ' style="width:17px;height:17px"></td>' +
+        '</tr>';
+      }).join("") +
+      '</tbody></table></div>' +
+    '</div>' +
+
+    '<div class="card" style="margin-bottom:14px">' +
+      '<h3 style="margin:0 0 10px;color:#1e3a8a">⏰ ២. ការកំណត់វេន &amp; Auto-Rotate ស្វ័យប្រវត្តិ</h3>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">' +
+        '<div class="fld"><label>ឈ្មោះវេនបច្ចុប្បន្ន</label><input id="clnPeriodLbl" value="' + esc(cfg.periodLabel || "") + '"></div>' +
+        '<div class="fld"><label>ថ្ងៃចាប់ផ្ដើមវេន</label><input id="clnEffFrom" type="date" value="' + esc(cfg.effectiveFrom || "") + '"></div>' +
+        '<div class="fld"><label>ថ្ងៃបញ្ចប់វេន</label><input id="clnEffTo" type="date" value="' + esc(cfg.effectiveTo || "") + '"></div>' +
+        '<div class="fld"><label>របៀប Rotate លំនាំដើម</label><select id="clnDefMode">' +
+          '<option value="WITHIN_CLUSTER"' + (cfg.defaultMode === "WITHIN_CLUSTER" ? " selected" : "") + '>បង្វិលក្នុង ៣ ទីតាំងតាមក្រុម A/C/B (នៅក្រោមគ្រូដដែល)</option>' +
+          '<option value="FULL_9"' + (cfg.defaultMode === "FULL_9" ? " selected" : "") + '>បង្វិលជុំវិញទាំង ៩ ទីតាំង (Full 9 Zones)</option>' +
+          '<option value="CLUSTER_SHIFT"' + (cfg.defaultMode === "CLUSTER_SHIFT" ? " selected" : "") + '>បង្វិលដុំទាំង ៣ ក្រុមធំ (Group A ↔ C ↔ B)</option>' +
+        '</select></div>' +
+      '</div>' +
+      '<div style="margin-top:12px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">' +
+        '<label style="display:flex;align-items:center;gap:8px;font-weight:700;color:#0f172a;cursor:pointer">' +
+          '<input id="clnAutoEn" type="checkbox"' + (cfg.autoRotateEnabled ? " checked" : "") + ' style="width:18px;height:18px"> ' +
+          '⏰ បើក Auto-Rotate វេនដោយស្វ័យប្រវត្តិ ' + (d.triggerActive ? '<span class="pill p-green">Trigger Active</span>' : '<span class="pill p-gray">Trigger Off</span>') +
+        '</label>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px">' +
+          '<div class="fld"><label>វដ្ដបង្វិល</label><select id="clnAutoFreq">' +
+            '<option value="WEEKLY"' + (cfg.autoFrequency === "WEEKLY" ? " selected" : "") + '>រៀងរាល់ ១ សប្ដាហ៍</option>' +
+            '<option value="BIWEEKLY"' + (cfg.autoFrequency === "BIWEEKLY" ? " selected" : "") + '>រៀងរាល់ ២ សប្ដាហ៍</option>' +
+            '<option value="MONTHLY"' + (cfg.autoFrequency === "MONTHLY" ? " selected" : "") + '>រៀងរាល់ ១ ខែម្ដង</option>' +
+          '</select></div>' +
+          '<div class="fld"><label>ថ្ងៃក្នុងសប្ដាហ៍ (Weekly/Biweekly)</label><select id="clnAutoDow">' +
+            days.map(function (dy) { return '<option value="' + dy[0] + '"' + (Number(cfg.autoDayOfWeek) === dy[0] ? " selected" : "") + '>' + dy[1] + '</option>'; }).join("") +
+          '</select></div>' +
+          '<div class="fld"><label>ថ្ងៃទីក្នុងខែ (Monthly 1–28)</label><input id="clnAutoDom" type="number" min="1" max="28" value="' + esc(cfg.autoDayOfMonth || 1) + '"></div>' +
+          '<div class="fld"><label>ម៉ោងអនុវត្ត (0–23h)</label><input id="clnAutoHour" type="number" min="0" max="23" value="' + esc(cfg.autoHour != null ? cfg.autoHour : 6) + '"></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="card">' +
+      '<h3 style="margin:0 0 10px;color:#1e3a8a">📨 ៣. ផ្ញើដំណឹង Telegram &amp; Module 5 ពេល Rotate វេនថ្មី</h3>' +
+      '<label style="display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:8px;cursor:pointer">' +
+        '<input id="clnNotifyTg" type="checkbox"' + (cfg.notifyTelegram ? " checked" : "") + ' style="width:17px;height:17px"> 📨 ផ្ញើសារជូនដំណឹង Telegram ពេលបង្វិលវេនថ្មី' +
+      '</label>' +
+      '<label style="display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:12px;cursor:pointer">' +
+        '<input id="clnPostAnn" type="checkbox"' + (cfg.postPortalAnnouncement ? " checked" : "") + ' style="width:17px;height:17px"> 📣 បង្ហោះសេចក្ដីជូនដំណឹងអូតូក្នុង Module 5 (សិស្ស/អាណាព្យាបាល)' +
+      '</label>' +
+      (tgList.length
+        ? '<div style="margin-bottom:10px"><div style="font-size:12.5px;font-weight:600;margin-bottom:6px">ជ្រើសអ្នកទទួល Telegram (ពីបញ្ជីគ្រូ/Director)៖</div><div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            tgList.map(function (r) {
+              return '<label style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;cursor:pointer">' +
+                '<input type="checkbox" class="cln-tg-cid" value="' + esc(r.chatId) + '"' + (selCids[r.chatId] ? " checked" : "") + '> ' + esc(r.name) + ' <span style="color:#64748b">(' + esc(r.role) + ')</span>' +
+              '</label>';
+            }).join("") +
+          '</div></div>'
+        : '') +
+      '<div class="fld" style="margin-bottom:12px"><label>Chat ID ឬ Telegram Group ID បន្ថែម (ផ្ដាច់ដោយក្បៀស ឧ. -1001234567890)</label>' +
+        '<input id="clnExtraCids" value="' + esc(cfg.extraChatIds || "") + '" placeholder="ឧ. 123456789, -1009876543210">' +
+      '</div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
+        '<button class="btn btn-primary" onclick="saveCleaningConfigNow()">💾 រក្សាទុកការកំណត់ទាំងអស់</button>' +
+        '<button class="btn btn-teal" onclick="testCleaningTelegramNow()">🧪 តេស្តផ្ញើដំណឹង Telegram ឥឡូវ</button>' +
+      '</div>' +
+    '</div>';
+}
+
+function saveCleaningConfigNow() {
+  const managers = {};
+  document.querySelectorAll("#clnPermBody tr").forEach(function (tr) {
+    const uid = tr.getAttribute("data-uid");
+    const ce = tr.querySelector(".cp-edit");
+    const cr = tr.querySelector(".cp-rot");
+    if (uid && ce && cr && !ce.disabled) {
+      if (ce.checked || cr.checked) managers[uid] = { canEdit: !!ce.checked, canRotate: !!cr.checked };
+    }
+  });
+  const cids = [];
+  document.querySelectorAll(".cln-tg-cid:checked").forEach(function (cb) { cids.push(cb.value); });
+  const payload = {
+    periodLabel: document.getElementById("clnPeriodLbl").value.trim(),
+    effectiveFrom: document.getElementById("clnEffFrom").value,
+    effectiveTo: document.getElementById("clnEffTo").value,
+    defaultMode: document.getElementById("clnDefMode").value,
+    autoRotateEnabled: document.getElementById("clnAutoEn").checked,
+    autoFrequency: document.getElementById("clnAutoFreq").value,
+    autoDayOfWeek: Number(document.getElementById("clnAutoDow").value) || 1,
+    autoDayOfMonth: Number(document.getElementById("clnAutoDom").value) || 1,
+    autoHour: Number(document.getElementById("clnAutoHour").value) || 6,
+    notifyTelegram: document.getElementById("clnNotifyTg").checked,
+    postPortalAnnouncement: document.getElementById("clnPostAnn").checked,
+    telegramChatIds: cids,
+    extraChatIds: document.getElementById("clnExtraCids").value.trim(),
+    managers: managers
+  };
+  toast("⏳ កំពុងរក្សាទុកការកំណត់...");
+  google.script.run.withSuccessHandler(function (res) {
+    toast(res.message || "✅ រក្សាទុករួចរាល់!");
+    loadCleaningData(true);
+  }).withFailureHandler(onFail).apiCleaningSaveConfig(P.token || P.pin, payload);
+}
+
+function testCleaningTelegramNow() {
+  toast("⏳ កំពុងផ្ញើសារតេស្ត Telegram...");
+  google.script.run.withSuccessHandler(function (res) {
+    toast(res.message || "✅ ផ្ញើសារតេស្តរួចរាល់!", 5500);
+  }).withFailureHandler(onFail).apiCleaningTestTelegram(P.token || P.pin);
+}
+
+function syncCleaningStudentIds() {
+  toast("⏳ កំពុងផ្គូផ្គង Student_ID ស្វ័យប្រវត្តិ...");
+  google.script.run.withSuccessHandler(function (res) {
+    toast(res.message || "✅ ផ្គូផ្គងរួចរាល់!", 5000);
+    loadCleaningData(true);
+  }).withFailureHandler(onFail).apiCleaningSyncStudentIds(P.token || P.pin);
+}
+
+
+function openCleaningAddModal(presetTeamId, presetSid) {
+  const d = CLN.data;
+  if (!d) return;
+  const zoneById = {};
+  (d.zones || []).forEach(function (z) { zoneById[z.id] = z; });
+  const assignedIds = {};
+  (d.members || []).forEach(function (m) { if (m.studentId) assignedIds[m.studentId.toUpperCase()] = true; });
+  const stuOpts = (d.activeStudents || []).map(function (s) {
+    const tag = assignedIds[s.id.toUpperCase()] ? " [មានវេនហើយ]" : "";
+    return '<option value="' + esc(s.id) + '"' + (presetSid === s.id ? " selected" : "") + '>' +
+      esc(s.kh + " (" + s.id + " • ជំនាន់ " + s.gen + " • ក្រុម " + s.group + ")" + tag) + '</option>';
+  }).join("");
+
+  const teamOpts = (d.teams || []).map(function (t) {
+    const z = zoneById[t.zoneId];
+    return '<option value="' + esc(t.id) + '"' + (presetTeamId === t.id ? " selected" : "") + '>' +
+      esc((z ? z.nameKh : t.zoneId) + " — " + t.name) + '</option>';
+  }).join("");
+
+  openModal("➕ បន្ថែមសិស្សចូលវេនសម្អាត",
+    '<div class="fld" style="margin-bottom:10px"><label>ជ្រើសទីតាំង / ក្រុមសម្អាត *</label><select id="clnAddTeam">' + teamOpts + '</select></div>' +
+    '<div class="fld" style="margin-bottom:10px"><label>ជ្រើសសិស្សពី Master DB (ណែនាំ — ភ្ជាប់ Module 5 អូតូ)</label>' +
+      '<select id="clnAddStu"><option value="">-- ជ្រើសសិស្ស --</option>' + stuOpts + '</select></div>' +
+    '<div class="fld" style="margin-bottom:10px"><label>ឬវាយឈ្មោះសិស្សដោយដៃ (បើមិនទាន់មានក្នុង Master DB)</label>' +
+      '<input id="clnAddName" placeholder="វាយឈ្មោះខ្មែរ..."></div>' +
+    '<div class="fld"><label>តួនាទី</label><select id="clnAddRole"><option value="Member">សមាជិក (Member)</option><option value="Leader">⭐ ប្រធានក្រុម (Leader)</option></select></div>',
+    '<button class="btn btn-gray" onclick="closeModal()">បោះបង់</button>' +
+    '<button class="btn btn-green" onclick="submitCleaningAddMember()">💾 បន្ថែមសិស្ស</button>'
+  );
+}
+
+function submitCleaningAddMember() {
+  const payload = {
+    teamId: document.getElementById("clnAddTeam").value,
+    studentId: document.getElementById("clnAddStu").value,
+    nameKh: document.getElementById("clnAddName").value.trim(),
+    role: document.getElementById("clnAddRole").value
+  };
+  toast("⏳ កំពុងបន្ថែមសិស្ស...");
+  google.script.run.withSuccessHandler(function (res) {
+    closeModal();
+    toast(res.message || "✅ បានបន្ថែមសិស្ស!");
+    loadCleaningData(true);
+  }).withFailureHandler(onFail).apiCleaningAddMember(P.token || P.pin, payload);
+}
+
+function openUnassignedStudentsModal() {
+  const d = CLN.data;
+  if (!d) return;
+  const assignedIds = {}, assignedNorm = {};
+  (d.members || []).forEach(function (m) {
+    if (m.studentId) assignedIds[m.studentId.toUpperCase()] = true;
+    assignedNorm[String(m.nameKh || "").replace(/\s+/g, "").toLowerCase()] = true;
+  });
+  const list = (d.activeStudents || []).filter(function (s) {
+    return !assignedIds[s.id.toUpperCase()] && !assignedNorm[String(s.kh || "").replace(/\s+/g, "").toLowerCase()];
+  });
+  openModal("👥 សិស្ស Active ដែលមិនទាន់មានវេនសម្អាត (" + list.length + " នាក់)",
+    '<div style="max-height:380px;overflow-y:auto">' +
+    (list.length
+      ? list.map(function (s) {
+          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid #e2e8f0;font-size:13px">' +
+            '<div><b>' + esc(s.kh) + '</b> <span style="color:#64748b">(' + esc(s.id) + ' • ជំនាន់ ' + esc(s.gen) + ' • ក្រុម ' + esc(s.group) + ')</span></div>' +
+            '<button class="btn btn-green" style="padding:4px 10px;font-size:12px" onclick="openCleaningAddModal(\'\',\'' + esc(s.id) + '\')">➕ បន្ថែម</button>' +
+          '</div>';
+        }).join("")
+      : '<div class="empty">🎉 សិស្ស Active ទាំងអស់មានវេនសម្អាតគ្រប់គ្នាហើយ!</div>') +
+    '</div>'
+  );
+}
+
+function openCleaningEditMemberModal(memberId) {
+  const d = CLN.data;
+  if (!d) return;
+  const m = (d.members || []).find(function (x) { return x.id === memberId; });
+  if (!m) return;
+  const zoneById = {};
+  (d.zones || []).forEach(function (z) { zoneById[z.id] = z; });
+  const teamOpts = (d.teams || []).map(function (t) {
+    const z = zoneById[t.zoneId];
+    return '<option value="' + esc(t.id) + '"' + (m.teamId === t.id ? " selected" : "") + '>' +
+      esc((z ? z.nameKh : t.zoneId) + " — " + t.name) + '</option>';
+  }).join("");
+  const stuOpts = (d.activeStudents || []).map(function (s) {
+    return '<option value="' + esc(s.id) + '"' + (m.studentId === s.id ? " selected" : "") + '>' +
+      esc(s.kh + " (" + s.id + " • ក្រុម " + s.group + ")") + '</option>';
+  }).join("");
+
+  openModal("✏️ កែប្រែ / ផ្លាស់ទីសិស្ស៖ " + m.nameKh,
+    '<input type="hidden" id="clnEdId" value="' + esc(m.id) + '">' +
+    '<div class="fld" style="margin-bottom:10px"><label>ផ្លាស់ទីទៅក្រុម/ទីតាំង</label><select id="clnEdTeam">' + teamOpts + '</select></div>' +
+    '<div class="fld" style="margin-bottom:10px"><label>ភ្ជាប់ Student_ID (ដើម្បីបង្ហាញក្នុង Module 5)</label>' +
+      '<select id="clnEdSid"><option value="">-- មិនទាន់ភ្ជាប់ --</option>' + stuOpts + '</select></div>' +
+    '<div class="fld" style="margin-bottom:10px"><label>ឈ្មោះបង្ហាញ</label><input id="clnEdName" value="' + esc(m.nameKh) + '"></div>' +
+    '<div class="fld"><label>តួនាទី</label><select id="clnEdRole">' +
+      '<option value="Member"' + (m.role !== "Leader" ? " selected" : "") + '>សមាជិក (Member)</option>' +
+      '<option value="Leader"' + (m.role === "Leader" ? " selected" : "") + '>⭐ ប្រធានក្រុម (Leader)</option>' +
+    '</select></div>',
+    '<button class="btn btn-gray" onclick="closeModal()">បោះបង់</button>' +
+    '<button class="btn btn-primary" onclick="submitCleaningEditMember()">💾 រក្សាទុក</button>'
+  );
+}
+
+function submitCleaningEditMember() {
+  const payload = {
+    memberId: document.getElementById("clnEdId").value,
+    teamId: document.getElementById("clnEdTeam").value,
+    studentId: document.getElementById("clnEdSid").value,
+    nameKh: document.getElementById("clnEdName").value.trim(),
+    role: document.getElementById("clnEdRole").value
+  };
+  toast("⏳ កំពុងរក្សាទុក...");
+  google.script.run.withSuccessHandler(function (res) {
+    closeModal();
+    toast(res.message || "✅ បានធ្វើបច្ចុប្បន្នភាព!");
+    loadCleaningData(true);
+  }).withFailureHandler(onFail).apiCleaningUpdateMember(P.token || P.pin, payload);
+}
+
+function removeCleaningMember(memberId, nameKh) {
+  if (!confirm("តើអ្នកពិតជាចង់ដក «" + nameKh + "» ចេញពីវេនសម្អាតមែនទេ?")) return;
+  toast("⏳ កំពុងដកសិស្ស...");
+  google.script.run.withSuccessHandler(function (res) {
+    toast(res.message || "✅ បានដកសិស្ស!");
+    loadCleaningData(true);
+  }).withFailureHandler(onFail).apiCleaningRemoveMember(P.token || P.pin, memberId);
+}
+
+
+function clnClientPreviewMap(mode, dir) {
+  const d = CLN.data;
+  const zones = (d.zones || []).filter(function (z) { return String(z.status).toLowerCase() === "active"; })
+    .slice().sort(function (a, b) { return a.order - b.order; });
+  const n = zones.length;
+  const idxById = {};
+  zones.forEach(function (z, i) { idxById[z.id] = i; });
+  const byCl = {};
+  zones.forEach(function (z) { if (!byCl[z.cluster]) byCl[z.cluster] = []; byCl[z.cluster].push(z); });
+  const map = {};
+  (d.teams || []).forEach(function (t) {
+    const ci = idxById[t.zoneId];
+    if (ci === undefined) { map[t.id] = t.zoneId; return; }
+    if (mode === "FULL_9") map[t.id] = zones[(ci + dir + n) % n].id;
+    else if (mode === "CLUSTER_SHIFT") map[t.id] = zones[(ci + 3 * dir + n * 3) % n].id;
+    else {
+      const list = byCl[zones[ci].cluster] || zones;
+      const bi = list.findIndex(function (x) { return x.id === t.zoneId; });
+      map[t.id] = list[(bi + dir + list.length) % list.length].id;
+    }
+  });
+  return map;
+}
+
+function updateRotatePreviewTable() {
+  const box = document.getElementById("clnRotPreview");
+  const modeEl = document.getElementById("clnRotMode");
+  const dirEl = document.getElementById("clnRotDir");
+  if (!box || !modeEl || !CLN.data) return;
+  const mode = modeEl.value;
+  const dir = Number(dirEl ? dirEl.value : 1);
+  const nextMap = clnClientPreviewMap(mode, dir);
+  const zoneById = {};
+  (CLN.data.zones || []).forEach(function (z) { zoneById[z.id] = z; });
+  box.innerHTML = '<table class="tbl" style="width:100%;font-size:12.5px"><thead><tr><th>ក្រុម</th><th>ទីតាំងបច្ចុប្បន្ន</th><th>➡️ ទីតាំងថ្មី</th></tr></thead><tbody>' +
+    (CLN.data.teams || []).map(function (t) {
+      const z1 = zoneById[t.zoneId], z2 = zoneById[nextMap[t.id]];
+      return '<tr><td><b>' + esc(t.name) + '</b></td>' +
+        '<td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + esc(z1 ? z1.color : "#64748b") + ';margin-right:5px"></span>' + esc(z1 ? z1.nameKh : t.zoneId) + '</td>' +
+        '<td><b><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + esc(z2 ? z2.color : "#64748b") + ';margin-right:5px"></span>' + esc(z2 ? z2.nameKh : nextMap[t.id]) + '</b></td></tr>';
+    }).join("") +
+    '</tbody></table>';
+}
+
+function openCleaningRotateModal() {
+  const d = CLN.data;
+  if (!d) return;
+  const cfg = d.config || {};
+  const today = new Date().toISOString().slice(0, 10);
+  const nextD = new Date(Date.now() + 6 * 86400000).toISOString().slice(0, 10);
+
+  openModal("🔄 បង្វិលវេនសម្អាតថ្មី (Rotate Cleaning Shifts)",
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">' +
+      '<div class="fld"><label>របៀបបង្វិល (Rotation Mode)</label><select id="clnRotMode" onchange="updateRotatePreviewTable()">' +
+        '<option value="WITHIN_CLUSTER"' + (cfg.defaultMode === "WITHIN_CLUSTER" ? " selected" : "") + '>ក្នុង ៣ ទីតាំងតាមក្រុម A/C/B</option>' +
+        '<option value="FULL_9"' + (cfg.defaultMode === "FULL_9" ? " selected" : "") + '>ជុំវិញទាំង ៩ ទីតាំង (Full 9)</option>' +
+        '<option value="CLUSTER_SHIFT"' + (cfg.defaultMode === "CLUSTER_SHIFT" ? " selected" : "") + '>បង្វិលដុំ Group A ↔ C ↔ B</option>' +
+      '</select></div>' +
+      '<div class="fld"><label>ទិសដៅ</label><select id="clnRotDir" onchange="updateRotatePreviewTable()">' +
+        '<option value="1">➡️ បង្វិលទៅមុខ (+1 វេន)</option>' +
+        '<option value="-1">⬅️ ត្រឡប់ក្រោយ (-1 / Undo)</option>' +
+      '</select></div>' +
+      '<div class="fld"><label>ថ្ងៃចាប់ផ្ដើមវេនថ្មី</label><input id="clnRotFrom" type="date" value="' + today + '"></div>' +
+      '<div class="fld"><label>ថ្ងៃបញ្ចប់វេនថ្មី</label><input id="clnRotTo" type="date" value="' + nextD + '"></div>' +
+    '</div>' +
+    '<div class="fld" style="margin-bottom:10px"><label>ឈ្មោះសម្គាល់វេន</label><input id="clnRotLabel" value="វេន ' + today + ' → ' + nextD + '"></div>' +
+    '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;font-size:13px">' +
+      '<label style="cursor:pointer"><input id="clnRotTg" type="checkbox"' + (cfg.notifyTelegram ? " checked" : "") + '> 📨 ផ្ញើដំណឹង Telegram</label>' +
+      '<label style="cursor:pointer"><input id="clnRotAnn" type="checkbox"' + (cfg.postPortalAnnouncement ? " checked" : "") + '> 📣 បង្ហោះដំណឹងលើ Module 5</label>' +
+    '</div>' +
+    '<div style="font-size:12.5px;font-weight:700;margin-bottom:6px;color:#1e3a8a">👀 មើលជាមុន (Preview មុនបញ្ជាក់)៖</div>' +
+    '<div id="clnRotPreview" style="max-height:240px;overflow-y:auto"></div>',
+    '<button class="btn btn-gray" onclick="closeModal()">បោះបង់</button>' +
+    '<button id="btnDoRotate" class="btn btn-primary" onclick="executeCleaningRotateNow()">✅ បញ្ជាក់ Rotate វេនថ្មី</button>'
+  );
+  updateRotatePreviewTable();
+}
+
+function executeCleaningRotateNow() {
+  const btn = document.getElementById("btnDoRotate");
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ កំពុងបង្វិលវេន..."; }
+  const opts = {
+    mode: document.getElementById("clnRotMode").value,
+    direction: Number(document.getElementById("clnRotDir").value) || 1,
+    effectiveFrom: document.getElementById("clnRotFrom").value,
+    effectiveTo: document.getElementById("clnRotTo").value,
+    periodLabel: document.getElementById("clnRotLabel").value.trim(),
+    sendTelegram: document.getElementById("clnRotTg").checked,
+    postAnnouncement: document.getElementById("clnRotAnn").checked
+  };
+  google.script.run.withSuccessHandler(function (res) {
+    closeModal();
+    toast(res.message || "✅ បាន Rotate វេនថ្មីរួចរាល់!", 6000);
+    loadCleaningData(true);
+  }).withFailureHandler(function (e) {
+    if (btn) { btn.disabled = false; btn.textContent = "✅ បញ្ជាក់ Rotate វេនថ្មី"; }
+    onFail(e);
+  }).apiCleaningRotateNow(P.token || P.pin, opts);
+}
+
+
+function printCleaningRoster() {
+  const d = CLN.data;
+  if (!d) return;
+  const zones = (d.zones || []).filter(function (z) { return String(z.status).toLowerCase() === "active"; });
+  const teamByZone = {};
+  (d.teams || []).forEach(function (t) { teamByZone[t.zoneId] = t; });
+  const memByTeam = {};
+  (d.members || []).forEach(function (m) {
+    if (!memByTeam[m.teamId]) memByTeam[m.teamId] = [];
+    memByTeam[m.teamId].push(m);
+  });
+  const cols = zones.map(function (z) {
+    const tm = teamByZone[z.id];
+    const list = tm ? (memByTeam[tm.id] || []) : [];
+    return { z: z, tm: tm, list: list };
+  });
+  let maxRows = 8;
+  cols.forEach(function (c) { if (c.list.length > maxRows) maxRows = c.list.length; });
+
+  const clusters = [
+    { code: "A", bg: "#f1f5f9", label: "Group A" },
+    { code: "C", bg: "#e0f2fe", label: "Group C" },
+    { code: "B", bg: "#fce7f3", label: "Group B" }
+  ];
+  let supRow = '<tr><th rowspan="3" style="width:30px;background:#f8fafc">ល.រ</th>';
+  let grpRow = '<tr>';
+  let zoneRow = '<tr>';
+  clusters.forEach(function (cl) {
+    const sub = cols.filter(function (c) { return c.z.cluster === cl.code; });
+    if (!sub.length) return;
+    supRow += '<th colspan="' + sub.length + '" style="background:' + cl.bg + ';font-size:13px;padding:6px">' + esc(sub[0].z.supervisor || cl.label) + '</th>';
+    grpRow += '<th colspan="' + sub.length + '" style="background:' + cl.bg + ';font-size:12px;padding:4px">' + esc(cl.label) + '</th>';
+    sub.forEach(function (c) {
+      zoneRow += '<th style="background:' + esc(c.z.color) + ';color:#fff;font-size:11.5px;padding:6px 4px">' + esc(c.z.nameKh) + '</th>';
+    });
+  });
+  supRow += '</tr>'; grpRow += '</tr>'; zoneRow += '</tr>';
+
+  let bodyRows = "";
+  for (let r = 0; r < maxRows; r++) {
+    bodyRows += '<tr><td style="text-align:center;font-weight:700">' + (r + 1) + '</td>';
+    clusters.forEach(function (cl) {
+      cols.filter(function (c) { return c.z.cluster === cl.code; }).forEach(function (c) {
+        const m = c.list[r];
+        const isL = m && String(m.role).toLowerCase() === "leader";
+        bodyRows += '<td style="background:' + cl.bg + ';padding:5px 4px;font-size:11.5px">' +
+          (m ? ((isL ? "⭐ " : "") + esc(m.nameKh)) : "") + '</td>';
+      });
+    });
+    bodyRows += '</tr>';
+  }
+
+  const w = window.open("", "_blank");
+  if (!w) { toast("⚠️ សូមអនុញ្ញាត Popup ដើម្បីបោះពុម្ព!"); return; }
+  w.document.write('<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>តារាងវេនសម្អាត — Don Bosco</title>' +
+    '<link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&display=swap" rel="stylesheet">' +
+    '<style>@page{size:A4 landscape;margin:10mm}body{font-family:"Battambang",sans-serif;margin:0;color:#0f172a}' +
+    'h2{text-align:center;font-family:"Moul",serif;font-size:17px;margin:0 0 4px}' +
+    '.sub{text-align:center;font-size:12.5px;margin-bottom:10px;color:#334155}' +
+    'table{width:100%;border-collapse:collapse}th,td{border:1px solid #475569}' +
+    '.sig{margin-top:18px;display:flex;justify-content:flex-end;padding-right:40px;text-align:center;font-size:12.5px;line-height:1.8}' +
+    '@media print{.noprint{display:none}}</style></head><body>' +
+    '<div class="noprint" style="text-align:right;margin-bottom:8px"><button onclick="window.print()" style="padding:7px 16px;background:#1e3a8a;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:700">🖨️ បោះពុម្ព (Print)</button></div>' +
+    '<h2>វេនសម្អាតតាមក្រុមប្រចាំថ្ងៃ</h2>' +
+    '<div class="sub">មជ្ឈមណ្ឌលបណ្តុះបណ្តាលវិជ្ជាជីវៈកសិកម្ម ដុនបូស្កូ បាត់ដំបង • ' + esc((d.config && d.config.periodLabel) || "") +
+      ((d.config && d.config.effectiveFrom) ? (' (' + esc(d.config.effectiveFrom) + ' → ' + esc(d.config.effectiveTo || "") + ')') : '') + '</div>' +
+    '<table><thead>' + supRow + zoneRow + grpRow + '</thead><tbody>' + bodyRows + '</tbody></table>' +
+    '<div class="sig"><div>បាត់ដំបង, ថ្ងៃទី.......... ខែ.................... ឆ្នាំ ២០២៦<br><b>អ្នករៀបចំតារាងវេន</b></div></div>' +
+    '</body></html>');
+  w.document.close();
+}
+</script></body>
 </html>
