@@ -628,6 +628,7 @@ function viewProfile(sid) {
       '<div class="grid">' +
         '<div class="sec-h">📋 ព័ត៌មានផ្ទាល់ខ្លួន និងការសិក្សា</div>' +
         kv("ភេទ / ថ្ងៃកំណើត", [s.Gender, s.Date_of_Birth].filter(Boolean).join(" • ")) +
+        (s.Enrollment_Date ? kv("📅 ថ្ងៃចូលរៀនដំបូង", s.Enrollment_Date) : "") +
         kv("ជំនាញ / កម្រិតវប្បធម៌", [s.Skill, s.Education_Level ? "ថ្នាក់ទី " + s.Education_Level : ""].filter(Boolean).join(" • ")) +
         kv("ទូរស័ព្ទ", [s.Phone_1, s.Phone_2].filter(Boolean).join(" / ")) +
         kv("អ៊ីមែល / បណ្តាញសង្គម", [s.Email, s.Social_Media].filter(Boolean).join(" • ")) +
@@ -810,6 +811,7 @@ function openProfileForm(existing) {
     f("Gender", "ភេទ", { select: ["Male", "Female", "Other"] }) +
     f("Date_of_Birth", "ថ្ងៃខែឆ្នាំកំណើត", { type: "date" }) +
     f("Generation", "ជំនាន់ (Generation) *", { select: genOpts, onchange: isNew ? "updateAutoStudentIdPreview()" : "" }) +
+    f("Enrollment_Date", "ថ្ងៃចូលរៀនដំបូង (បំពេញបើចុះឈ្មោះក្រោយ)", { type: "date" }) +
     f("Group", "ក្រុម (Group)", { select: ["", "A", "B", "C"] }) +
     f("Skill", "ជំនាញ (Skill)", { select: [""].concat(S.lookups.skills) }) +
     f("Education_Level", "កម្រិតវប្បធម៌ (ថ្នាក់ទី 1 ដល់ 12)", { select: eduOpts }) +
@@ -845,7 +847,7 @@ function openProfileForm(existing) {
 }
 
 function saveProfileForm(isNew) {
-  const sKeys = ["Student_ID", "Student_Status", "Khmer_Name", "English_Name", "Gender", "Date_of_Birth", "Generation", "Group", "Skill", "Education_Level", "Phone_1", "Phone_2", "Email", "Boarder_Type", "Economic_Status", "Family_Members", "Photo_URL", "POB_Village", "POB_Commune", "POB_District", "POB_Province", "ADD_Village", "ADD_Commune", "ADD_District", "ADD_Province", "Dropped_Out_Date", "Dropped_Out_Reason", "Notes"];
+  const sKeys = ["Student_ID", "Student_Status", "Khmer_Name", "English_Name", "Gender", "Date_of_Birth", "Generation", "Enrollment_Date", "Group", "Skill", "Education_Level", "Phone_1", "Phone_2", "Email", "Boarder_Type", "Economic_Status", "Family_Members", "Photo_URL", "POB_Village", "POB_Commune", "POB_District", "POB_Province", "ADD_Village", "ADD_Commune", "ADD_District", "ADD_Province", "Dropped_Out_Date", "Dropped_Out_Reason", "Notes"];
   const pKeys = ["Father_Name", "Father_Phone", "Father_Occupation", "Father_Address", "Mother_Name", "Mother_Phone", "Mother_Occupation", "Mother_Address", "Guardian_Name", "Guardian_Phone", "Guardian_Occupation", "Guardian_Address"];
   const student = {}, parents = {};
   sKeys.forEach(k => { const el = document.getElementById("ps_" + k); if (el) student[k] = el.value.trim(); });
