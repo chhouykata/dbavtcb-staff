@@ -5412,13 +5412,104 @@ if (docType === "idcard") {
   extraCss: isLand ? "@page{size:A4 landscape;margin:0}" : "@page{size:A4 portrait;margin:0}"
   };
   }
-  </script><script>
+  </script><style>
+  @keyframes clnSpin { to { transform: rotate(360deg); } }
+  .cln-spin {
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    vertical-align: -2px;
+    margin-right: 4px;
+    animation: clnSpin .7s linear infinite;
+  }
+  .cln-combo { position: relative; }
+  .cln-combo-row { position: relative; display: flex; align-items: center; }
+  .cln-combo-input {
+    width: 100%;
+    padding: 9px 62px 9px 12px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 13.5px;
+    background: #fff;
+    color: #0f172a;
+    outline: none;
+  }
+  .cln-combo-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.14); }
+  .cln-combo-btns {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .cln-combo-ico {
+    border: none;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1;
+  }
+  .cln-combo-ico:hover { background: #f1f5f9; color: #0f172a; }
+  .cln-combo-list {
+    position: relative;
+    margin-top: 4px;
+    background: #fff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    box-shadow: 0 8px 20px rgba(15,23,42,.12);
+    max-height: 210px;
+    overflow-y: auto;
+    z-index: 20;
+  }
+  .cln-combo-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .cln-combo-item:last-child { border-bottom: none; }
+  .cln-combo-item:hover { background: #eff6ff; }
+  .cln-combo-hint {
+    margin-top: 5px;
+    font-size: 12px;
+    min-height: 18px;
+  }
+</style>
+<script>
 
 const CLN = {
   data: null,
   sub: "board",   
   q: ""
 };
+
+function clnSetBtnLoading(btn, loadingText) {
+  if (!btn) return function () {};
+  const origHtml = btn.innerHTML;
+  const origDis = !!btn.disabled;
+  const origOp = btn.style.opacity;
+  btn.disabled = true;
+  btn.style.opacity = "0.78";
+  btn.innerHTML = '<span class="cln-spin"></span>' + (loadingText ? esc(loadingText) : "");
+  return function restore() {
+    if (!btn) return;
+    btn.disabled = origDis;
+    btn.style.opacity = origOp;
+    btn.innerHTML = origHtml;
+  };
+}
 
 function renderCleaningTab() {
   const view = document.getElementById("view-cleaning");
@@ -5431,16 +5522,19 @@ function renderCleaningTab() {
   drawCleaningUI();
 }
 
-function loadCleaningData(silent) {
+function loadCleaningData(silent, btnEl) {
   const view = document.getElementById("view-cleaning");
+  const doneBtn = clnSetBtnLoading(btnEl, "កំពុងទាញ...");
   if (!silent && view && !CLN.data) {
     view.innerHTML = '<div class="card empty">⏳ កំពុងទាញទិន្នន័យវេនសម្អាត...</div>';
   }
   google.script.run.withSuccessHandler(function (res) {
+    doneBtn();
     CLN.data = res;
     drawCleaningUI();
   }).withFailureHandler(function (e) {
-    if (view) view.innerHTML = '<div class="card empty" style="color:#dc2626">❌ ' + esc(e && e.message ? e.message : String(e)) + '</div>';
+    doneBtn();
+    if (view && !CLN.data) view.innerHTML = '<div class="card empty" style="color:#dc2626">❌ ' + esc(e && e.message ? e.message : String(e)) + '</div>';
     onFail(e);
   }).apiCleaningGetData(P.token || P.pin);
 }
@@ -5465,7 +5559,6 @@ function drawCleaningUI() {
   const cfg = d.config || {};
   const members = d.members || [];
   const zones = d.zones || [];
-  const teams = d.teams || [];
   const tools = d.tools || [];
 
   const linkedCnt = members.filter(function (m) { return !!m.studentId; }).length;
@@ -5484,7 +5577,7 @@ function drawCleaningUI() {
     ? '<span class="pill p-blue">👑 Admin (សិទ្ធិពេញ)</span>'
     : (perm.canEdit || perm.canRotate)
       ? '<span class="pill p-green">✅ សិទ្ធិ៖ ' + [perm.canEdit ? "កែសិស្ស/សម្ភារៈ" : "", perm.canRotate ? "Rotate វេន" : ""].filter(Boolean).join(" + ") + '</span>'
-      : '<span class="pill p-gray">👁️ មើល & បោះពុម្ព</span>';
+      : '<span class="pill p-gray">👁️ មើល &amp; បោះពុម្ព</span>';
 
   let html =
     '<div class="card" style="background:linear-gradient(135deg,#0f172a,#1e3a8a 65%,#0f766e);color:#fff;margin-bottom:14px">' +
@@ -5502,7 +5595,7 @@ function drawCleaningUI() {
           (perm.canRotate ? '<button class="btn" style="background:#f59e0b;color:#0f172a;font-weight:700" onclick="openCleaningRotateModal()">🔄 Rotate វេនថ្មី</button>' : '') +
           (perm.canEdit ? '<button class="btn btn-green" onclick="openCleaningAddModal(\'\')">➕ បន្ថែមសិស្ស</button>' : '') +
           '<button class="btn" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3)" onclick="printCleaningRoster()">🖨️ បោះពុម្ព A4</button>' +
-          '<button class="btn" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3)" onclick="loadCleaningData(false)">🔄 ទាញថ្មី</button>' +
+          '<button class="btn" style="background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3)" onclick="loadCleaningData(false, this)">🔄 ទាញថ្មី</button>' +
         '</div>' +
       '</div>' +
     '</div>' +
@@ -5520,7 +5613,7 @@ function drawCleaningUI() {
       '<button class="btn ' + (CLN.sub === "tools" ? "btn-primary" : "btn-gray") + '" onclick="clnSubTab(\'tools\')">🧰 សម្ភារៈ (' + tools.length + ') &amp; ទីតាំង</button>' +
       '<button class="btn ' + (CLN.sub === "history" ? "btn-primary" : "btn-gray") + '" onclick="clnSubTab(\'history\')">📜 ប្រវត្តិ Rotate (' + (d.history || []).length + ')</button>' +
       (perm.canConfig ? '<button class="btn ' + (CLN.sub === "settings" ? "btn-primary" : "btn-gray") + '" onclick="clnSubTab(\'settings\')">⚙️ កំណត់សិទ្ធិ &amp; ស្វ័យប្រវត្តិ (Admin)</button>' : '') +
-      (perm.canEdit && unlinkedCnt > 0 ? '<button class="btn btn-amber" style="margin-left:auto" onclick="syncCleaningStudentIds()">🔗 ភ្ជាប់ Student ID អូតូ (' + unlinkedCnt + ')</button>' : '') +
+      (perm.canEdit && unlinkedCnt > 0 ? '<button class="btn btn-amber" style="margin-left:auto" onclick="syncCleaningStudentIds(this)">🔗 ភ្ជាប់ Student ID អូតូ (' + unlinkedCnt + ')</button>' : '') +
     '</div>';
 
   if (CLN.sub === "board") html += renderCleaningBoardHtml(d, unassignedActive);
@@ -5619,7 +5712,7 @@ function renderCleaningBoardHtml(d, unassignedActive) {
               (perm.canEdit
                 ? '<div style="display:flex;gap:3px;flex-shrink:0">' +
                     '<button class="btn btn-gray" style="padding:2px 6px;font-size:11px" title="កែ/ផ្លាស់ទី/ភ្ជាប់ ID" onclick="openCleaningEditMemberModal(\'' + esc(m.id) + '\')">✏️</button>' +
-                    '<button class="btn" style="padding:2px 6px;font-size:11px;background:#fee2e2;color:#b91c1c" title="ដកចេញ" onclick="removeCleaningMember(\'' + esc(m.id) + '\',\'' + esc(m.nameKh) + '\')">✕</button>' +
+                    '<button class="btn" style="padding:2px 6px;font-size:11px;background:#fee2e2;color:#b91c1c" title="ដកចេញ" onclick="removeCleaningMember(\'' + esc(m.id) + '\',\'' + esc(m.nameKh) + '\', this)">✕</button>' +
                   '</div>'
                 : '') +
             '</div>';
@@ -5659,7 +5752,7 @@ function renderCleaningToolsHtml(d) {
         '<div><h3 style="margin:0;color:#1e3a8a">🧰 តារាងសម្ភារៈសម្អាតតាមទីតាំង (Z1–Z9)</h3>' +
         '<div style="font-size:12px;color:#64748b">សម្ភារៈដែលមានចំនួន &gt; 0 នឹងបង្ហាញស្វ័យប្រវត្តិជូនសិស្សក្នុង Module 5 តាមទីតាំងវេនរបស់ខ្លួន!</div></div>' +
         (perm.canEdit
-          ? '<div style="display:flex;gap:8px"><button class="btn btn-gray" onclick="addCleaningToolRow()">➕ បន្ថែមសម្ភារៈថ្មី</button><button class="btn btn-green" onclick="saveCleaningToolsNow()">💾 រក្សាទុកសម្ភារៈ</button></div>'
+          ? '<div style="display:flex;gap:8px"><button class="btn btn-gray" onclick="addCleaningToolRow()">➕ បន្ថែមសម្ភារៈថ្មី</button><button class="btn btn-green" onclick="saveCleaningToolsNow(this)">💾 រក្សាទុកសម្ភារៈ</button></div>'
           : '') +
       '</div>' +
       '<div style="overflow-x:auto"><table class="tbl" id="clnToolsTbl" style="width:100%;font-size:12.5px">' +
@@ -5675,12 +5768,11 @@ function renderCleaningToolsHtml(d) {
 
   html += '</tbody></table></div></div>';
 
-  
   html +=
     '<div class="card">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">' +
         '<h3 style="margin:0;color:#1e3a8a">📍 កែឈ្មោះទីតាំងសម្អាត ពណ៌ និងគ្រូទទួលបន្ទុក</h3>' +
-        (perm.canEdit ? '<button class="btn btn-primary" onclick="saveCleaningZonesNow()">💾 រក្សាទុកទីតាំង &amp; គ្រូ</button>' : '') +
+        (perm.canEdit ? '<button class="btn btn-primary" onclick="saveCleaningZonesNow(this)">💾 រក្សាទុកទីតាំង &amp; គ្រូ</button>' : '') +
       '</div>' +
       '<div style="overflow-x:auto"><table class="tbl" style="width:100%;font-size:12.5px"><thead><tr>' +
         '<th>ID</th><th>ទីតាំង (ខ្មែរ)</th><th>English</th><th>ក្រុម</th><th>គ្រូទទួលបន្ទុក</th><th>ពណ៌</th>' +
@@ -5736,7 +5828,7 @@ function addCleaningToolRow() {
   tb.insertAdjacentHTML("beforeend", clnToolRowHtml({ id: "", nameKh: "", nameEn: "", qty: {} }, idx, CLN.data.zones || [], true));
 }
 
-function saveCleaningToolsNow() {
+function saveCleaningToolsNow(btnEl) {
   const rows = [];
   document.querySelectorAll("#clnToolsBody tr").forEach(function (tr) {
     const kh = tr.querySelector(".ct-kh").value.trim();
@@ -5746,14 +5838,19 @@ function saveCleaningToolsNow() {
     tr.querySelectorAll(".ct-q").forEach(function (el) { qty[el.getAttribute("data-z")] = Math.max(0, parseInt(el.value, 10) || 0); });
     rows.push({ id: tr.getAttribute("data-tid") || "", nameKh: kh, nameEn: en, qty: qty });
   });
+  const doneBtn = clnSetBtnLoading(btnEl, "កំពុងរក្សាទុកសម្ភារៈ...");
   toast("⏳ កំពុងរក្សាទុកសម្ភារៈ...");
   google.script.run.withSuccessHandler(function (res) {
+    doneBtn();
     toast(res.message || "✅ រក្សាទុករួចរាល់!");
     loadCleaningData(true);
-  }).withFailureHandler(onFail).apiCleaningSaveTools(P.token || P.pin, rows);
+  }).withFailureHandler(function (e) {
+    doneBtn();
+    onFail(e);
+  }).apiCleaningSaveTools(P.token || P.pin, rows);
 }
 
-function saveCleaningZonesNow() {
+function saveCleaningZonesNow(btnEl) {
   const rows = [];
   document.querySelectorAll("#clnZonesBody tr").forEach(function (tr, i) {
     rows.push({
@@ -5767,11 +5864,16 @@ function saveCleaningZonesNow() {
       status: "Active"
     });
   });
+  const doneBtn = clnSetBtnLoading(btnEl, "កំពុងរក្សាទុកទីតាំង...");
   toast("⏳ កំពុងរក្សាទុកទីតាំង & គ្រូទទួលបន្ទុក...");
   google.script.run.withSuccessHandler(function (res) {
+    doneBtn();
     toast(res.message || "✅ រក្សាទុករួចរាល់!");
     loadCleaningData(true);
-  }).withFailureHandler(onFail).apiCleaningSaveZones(P.token || P.pin, rows);
+  }).withFailureHandler(function (e) {
+    doneBtn();
+    onFail(e);
+  }).apiCleaningSaveZones(P.token || P.pin, rows);
 }
 
 function renderCleaningHistoryHtml(d) {
@@ -5806,7 +5908,7 @@ function renderCleaningSettingsHtml(d) {
 
   return '<div class="card" style="margin-bottom:14px">' +
       '<h3 style="margin:0 0 10px;color:#1e3a8a">🔐 ១. កំណត់សិទ្ធិគ្រប់គ្រងវេនសម្អាត (Admin Only)</h3>' +
-      '<p style="font-size:12.5px;color:#64748b;margin:0 0 10px">Admin មានសិទ្ធិពេញលេញជាស្រេច។ សូមធីកផ្ដល់សិទ្ធិឱ្យគ្រូ/បុគ្គលិកដែលលោកអ្នកចង់អនុញ្ញាតឱ្យកែសិស្ស/សម្ភារៈ ឬ Rotate វេន៖</p>' +
+      '<p style="font-size:12.5px;color:#64748b;margin:0 0 10px">Admin មានសិទ្ធិពេញលេញជាស្រេច។ សូមធីកផ្ដល់សិទ្ធិឱ្យគ្រូ/បុគ្គលិកដែលលោកអ្នកចង់អនុញ្ញាតឱ្យកែសិស្ស/សម្ភារៈ ឬ Rotate វេន រួចចុច <b>💾 រក្សាទុកការកំណត់ទាំងអស់</b> ខាងក្រោម៖</p>' +
       '<div style="overflow-x:auto"><table class="tbl" style="width:100%;font-size:13px"><thead><tr>' +
         '<th>បុគ្គលិក</th><th>Username</th><th>តួនាទី Portal</th><th style="text-align:center">✏️ កែសិស្ស &amp; សម្ភារៈ</th><th style="text-align:center">🔄 Rotate វេន</th>' +
       '</tr></thead><tbody id="clnPermBody">' +
@@ -5877,13 +5979,13 @@ function renderCleaningSettingsHtml(d) {
         '<input id="clnExtraCids" value="' + esc(cfg.extraChatIds || "") + '" placeholder="ឧ. 123456789, -1009876543210">' +
       '</div>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
-        '<button class="btn btn-primary" onclick="saveCleaningConfigNow()">💾 រក្សាទុកការកំណត់ទាំងអស់</button>' +
-        '<button class="btn btn-teal" onclick="testCleaningTelegramNow()">🧪 តេស្តផ្ញើដំណឹង Telegram ឥឡូវ</button>' +
+        '<button class="btn btn-primary" onclick="saveCleaningConfigNow(this)">💾 រក្សាទុកការកំណត់ទាំងអស់</button>' +
+        '<button class="btn btn-teal" onclick="testCleaningTelegramNow(this)">🧪 តេស្តផ្ញើដំណឹង Telegram ឥឡូវ</button>' +
       '</div>' +
     '</div>';
 }
 
-function saveCleaningConfigNow() {
+function saveCleaningConfigNow(btnEl) {
   const managers = {};
   document.querySelectorAll("#clnPermBody tr").forEach(function (tr) {
     const uid = tr.getAttribute("data-uid");
@@ -5911,27 +6013,195 @@ function saveCleaningConfigNow() {
     extraChatIds: document.getElementById("clnExtraCids").value.trim(),
     managers: managers
   };
+  const doneBtn = clnSetBtnLoading(btnEl, "កំពុងរក្សាទុកការកំណត់...");
   toast("⏳ កំពុងរក្សាទុកការកំណត់...");
   google.script.run.withSuccessHandler(function (res) {
+    doneBtn();
     toast(res.message || "✅ រក្សាទុករួចរាល់!");
     loadCleaningData(true);
-  }).withFailureHandler(onFail).apiCleaningSaveConfig(P.token || P.pin, payload);
+  }).withFailureHandler(function (e) {
+    doneBtn();
+    onFail(e);
+  }).apiCleaningSaveConfig(P.token || P.pin, payload);
 }
 
-function testCleaningTelegramNow() {
+function testCleaningTelegramNow(btnEl) {
+  const doneBtn = clnSetBtnLoading(btnEl, "កំពុងផ្ញើ Telegram...");
   toast("⏳ កំពុងផ្ញើសារតេស្ត Telegram...");
   google.script.run.withSuccessHandler(function (res) {
+    doneBtn();
     toast(res.message || "✅ ផ្ញើសារតេស្តរួចរាល់!", 5500);
-  }).withFailureHandler(onFail).apiCleaningTestTelegram(P.token || P.pin);
+  }).withFailureHandler(function (e) {
+    doneBtn();
+    onFail(e);
+  }).apiCleaningTestTelegram(P.token || P.pin);
 }
 
-function syncCleaningStudentIds() {
+function syncCleaningStudentIds(btnEl) {
+  const doneBtn = clnSetBtnLoading(btnEl, "កំពុងភ្ជាប់ ID...");
   toast("⏳ កំពុងផ្គូផ្គង Student_ID ស្វ័យប្រវត្តិ...");
   google.script.run.withSuccessHandler(function (res) {
+    doneBtn();
     toast(res.message || "✅ ផ្គូផ្គងរួចរាល់!", 5000);
     loadCleaningData(true);
-  }).withFailureHandler(onFail).apiCleaningSyncStudentIds(P.token || P.pin);
+  }).withFailureHandler(function (e) {
+    doneBtn();
+    onFail(e);
+  }).apiCleaningSyncStudentIds(P.token || P.pin);
 }
+
+
+function clnComboBuildHtml(prefix, presetSid, presetName, showAssignedTag) {
+  const d = CLN.data || {};
+  const stu = presetSid ? (d.activeStudents || []).find(function (s) { return s.id === presetSid; }) : null;
+  const initText = stu ? stu.kh : (presetName || "");
+  const initHint = stu
+    ? '<span style="color:#0f766e">✅ ភ្ជាប់ Master DB៖ <b>' + esc(stu.id) + '</b> • ជំនាន់ ' + esc(stu.gen) + ' • ក្រុម ' + esc(stu.group) + ' (បង្ហាញលើ Module 5 អូតូ)</span>'
+    : (initText
+        ? '<span style="color:#b45309">✏️ ឈ្មោះវាយដោយដៃ (មិនទាន់ភ្ជាប់ Student ID) — វាយស្វែងរក ឬចុច ▾ ដើម្បីជ្រើសពី Master DB</span>'
+        : '<span style="color:#64748b">💡 វាយឈ្មោះខ្មែរ/អង់គ្លេស/ID ឬចុច ▾ ដើម្បីជ្រើសពីបញ្ជី (ឬវាយឈ្មោះថ្មីដោយដៃផ្ទាល់)</span>');
+
+  return '<div class="cln-combo" id="' + prefix + 'Wrap" data-show-assigned="' + (showAssignedTag ? "1" : "0") + '">' +
+    '<input type="hidden" id="' + prefix + 'Id" value="' + esc(stu ? stu.id : "") + '">' +
+    '<div class="cln-combo-row">' +
+      '<input id="' + prefix + 'Input" class="cln-combo-input" type="text" autocomplete="off" value="' + esc(initText) + '" ' +
+        'placeholder="វាយឈ្មោះសិស្ស / អត្តលេខ ID ឬចុច ▾ ជ្រើសពីបញ្ជី..." ' +
+        'onfocus="clnComboRender(\'' + prefix + '\', true)" ' +
+        'oninput="clnComboOnInput(\'' + prefix + '\')" ' +
+        'onkeydown="clnComboKeydown(event, \'' + prefix + '\')">' +
+      '<div class="cln-combo-btns">' +
+        '<button type="button" class="cln-combo-ico" title="សម្អាត" onclick="clnComboClear(\'' + prefix + '\')">✕</button>' +
+        '<button type="button" class="cln-combo-ico" title="បើក/បិទបញ្ជី" onclick="clnComboToggle(\'' + prefix + '\')">▾</button>' +
+      '</div>' +
+    '</div>' +
+    '<div id="' + prefix + 'List" class="cln-combo-list hidden"></div>' +
+    '<div id="' + prefix + 'Hint" class="cln-combo-hint">' + initHint + '</div>' +
+  '</div>';
+}
+
+function clnComboOnInput(prefix) {
+  const inp = document.getElementById(prefix + "Input");
+  const hid = document.getElementById(prefix + "Id");
+  const hint = document.getElementById(prefix + "Hint");
+  if (!inp || !hid) return;
+  const val = inp.value.trim();
+  
+  const students = (CLN.data && CLN.data.activeStudents) || [];
+  const valNorm = val.replace(/\s+/g, "").toLowerCase();
+  const exact = val ? students.find(function (s) {
+    return String(s.id || "").toLowerCase() === val.toLowerCase() ||
+      String(s.kh || "").replace(/\s+/g, "").toLowerCase() === valNorm;
+  }) : null;
+  if (exact) {
+    hid.value = exact.id;
+    if (hint) hint.innerHTML = '<span style="color:#0f766e">✅ ភ្ជាប់ Master DB៖ <b>' + esc(exact.id) + '</b> • ជំនាន់ ' + esc(exact.gen) + ' • ក្រុម ' + esc(exact.group) + '</span>';
+  } else {
+    hid.value = "";
+    if (hint) {
+      hint.innerHTML = val
+        ? '<span style="color:#2563eb">✏️ ប្រើឈ្មោះវាយដោយដៃ៖ <b>' + esc(val) + '</b> — ឬចុចជ្រើសពីបញ្ជីខាងក្រោមដើម្បីភ្ជាប់ ID</span>'
+        : '<span style="color:#64748b">💡 វាយឈ្មោះខ្មែរ/អង់គ្លេស/ID ឬចុច ▾ ដើម្បីជ្រើសពីបញ្ជី</span>';
+    }
+  }
+  clnComboRender(prefix, true);
+}
+
+function clnComboRender(prefix, openNow) {
+  const wrap = document.getElementById(prefix + "Wrap");
+  const inp = document.getElementById(prefix + "Input");
+  const listEl = document.getElementById(prefix + "List");
+  if (!wrap || !inp || !listEl || !CLN.data) return;
+
+  const showAssigned = wrap.getAttribute("data-show-assigned") === "1";
+  const assignedIds = {};
+  (CLN.data.members || []).forEach(function (m) { if (m.studentId) assignedIds[m.studentId.toUpperCase()] = true; });
+
+  const q = inp.value.trim().toLowerCase();
+  const students = (CLN.data.activeStudents || []).slice();
+  
+  students.sort(function (a, b) {
+    const aAss = assignedIds[a.id.toUpperCase()] ? 1 : 0;
+    const bAss = assignedIds[b.id.toUpperCase()] ? 1 : 0;
+    if (showAssigned && aAss !== bAss) return aAss - bAss;
+    return String(a.kh || "").localeCompare(String(b.kh || ""));
+  });
+
+  const filtered = q ? students.filter(function (s) {
+    const hay = (s.kh + " " + (s.en || "") + " " + s.id + " g" + s.gen + " " + s.gen + " " + s.group).toLowerCase();
+    return hay.indexOf(q) !== -1;
+  }) : students;
+
+  const top = filtered.slice(0, 60);
+  if (!top.length) {
+    listEl.innerHTML = '<div style="padding:10px 12px;font-size:12.5px;color:#64748b">គ្មានឈ្មោះត្រូវក្នុង Master DB — អាចចុច <b>💾 បន្ថែម/រក្សាទុក</b> ដោយប្រើឈ្មោះដែលបានវាយផ្ទាល់!</div>';
+  } else {
+    listEl.innerHTML = top.map(function (s) {
+      const isAss = !!assignedIds[s.id.toUpperCase()];
+      return '<div class="cln-combo-item" data-sid="' + esc(s.id) + '" onclick="clnComboPick(\'' + prefix + '\',\'' + esc(s.id) + '\')">' +
+        '<div><b>' + esc(s.kh) + '</b>' + (s.en ? ' <span style="color:#64748b;font-size:11.5px">(' + esc(s.en) + ')</span>' : '') +
+        '<div style="font-size:11px;color:#64748b">' + esc(s.id) + ' • ជំនាន់ ' + esc(s.gen) + ' • ក្រុម ' + esc(s.group) + '</div></div>' +
+        (showAssigned && isAss
+          ? '<span style="font-size:10.5px;padding:2px 6px;border-radius:999px;background:#fef3c7;color:#92400e;white-space:nowrap">មានវេនហើយ</span>'
+          : '<span style="font-size:10.5px;padding:2px 6px;border-radius:999px;background:#dcfce7;color:#166534;white-space:nowrap">ជ្រើស</span>') +
+      '</div>';
+    }).join("") + (filtered.length > 60 ? '<div style="padding:6px 12px;font-size:11.5px;color:#64748b;text-align:center;background:#f8fafc">បង្ហាញ ៦០/' + filtered.length + ' នាក់ — សូមវាយអក្សរបន្ថែមដើម្បីត្រងរហ័ស</div>' : '');
+  }
+  if (openNow) listEl.classList.remove("hidden");
+}
+
+function clnComboPick(prefix, sid) {
+  const inp = document.getElementById(prefix + "Input");
+  const hid = document.getElementById(prefix + "Id");
+  const listEl = document.getElementById(prefix + "List");
+  const hint = document.getElementById(prefix + "Hint");
+  const stu = ((CLN.data && CLN.data.activeStudents) || []).find(function (s) { return s.id === sid; });
+  if (!stu || !inp || !hid) return;
+  inp.value = stu.kh || stu.en || stu.id;
+  hid.value = stu.id;
+  if (hint) hint.innerHTML = '<span style="color:#0f766e">✅ ភ្ជាប់ Master DB៖ <b>' + esc(stu.id) + '</b> • ជំនាន់ ' + esc(stu.gen) + ' • ក្រុម ' + esc(stu.group) + ' (បង្ហាញលើ Module 5 អូតូ)</span>';
+  if (listEl) listEl.classList.add("hidden");
+}
+
+function clnComboClear(prefix) {
+  const inp = document.getElementById(prefix + "Input");
+  const hid = document.getElementById(prefix + "Id");
+  if (inp) { inp.value = ""; inp.focus(); }
+  if (hid) hid.value = "";
+  clnComboOnInput(prefix);
+}
+
+function clnComboToggle(prefix) {
+  const listEl = document.getElementById(prefix + "List");
+  const inp = document.getElementById(prefix + "Input");
+  if (!listEl) return;
+  if (listEl.classList.contains("hidden")) {
+    clnComboRender(prefix, true);
+    if (inp) inp.focus();
+  } else {
+    listEl.classList.add("hidden");
+  }
+}
+
+function clnComboKeydown(ev, prefix) {
+  const listEl = document.getElementById(prefix + "List");
+  if (ev.key === "Escape" && listEl) { listEl.classList.add("hidden"); return; }
+  if (ev.key === "Enter" && listEl && !listEl.classList.contains("hidden")) {
+    const first = listEl.querySelector(".cln-combo-item");
+    if (first) {
+      ev.preventDefault();
+      clnComboPick(prefix, first.getAttribute("data-sid"));
+    }
+  }
+}
+
+document.addEventListener("click", function (ev) {
+  document.querySelectorAll(".cln-combo").forEach(function (w) {
+    if (!w.contains(ev.target)) {
+      const l = w.querySelector(".cln-combo-list");
+      if (l) l.classList.add("hidden");
+    }
+  });
+});
 
 
 function openCleaningAddModal(presetTeamId, presetSid) {
@@ -5939,13 +6209,6 @@ function openCleaningAddModal(presetTeamId, presetSid) {
   if (!d) return;
   const zoneById = {};
   (d.zones || []).forEach(function (z) { zoneById[z.id] = z; });
-  const assignedIds = {};
-  (d.members || []).forEach(function (m) { if (m.studentId) assignedIds[m.studentId.toUpperCase()] = true; });
-  const stuOpts = (d.activeStudents || []).map(function (s) {
-    const tag = assignedIds[s.id.toUpperCase()] ? " [មានវេនហើយ]" : "";
-    return '<option value="' + esc(s.id) + '"' + (presetSid === s.id ? " selected" : "") + '>' +
-      esc(s.kh + " (" + s.id + " • ជំនាន់ " + s.gen + " • ក្រុម " + s.group + ")" + tag) + '</option>';
-  }).join("");
 
   const teamOpts = (d.teams || []).map(function (t) {
     const z = zoneById[t.zoneId];
@@ -5955,29 +6218,36 @@ function openCleaningAddModal(presetTeamId, presetSid) {
 
   openModal("➕ បន្ថែមសិស្សចូលវេនសម្អាត",
     '<div class="fld" style="margin-bottom:10px"><label>ជ្រើសទីតាំង / ក្រុមសម្អាត *</label><select id="clnAddTeam">' + teamOpts + '</select></div>' +
-    '<div class="fld" style="margin-bottom:10px"><label>ជ្រើសសិស្សពី Master DB (ណែនាំ — ភ្ជាប់ Module 5 អូតូ)</label>' +
-      '<select id="clnAddStu"><option value="">-- ជ្រើសសិស្ស --</option>' + stuOpts + '</select></div>' +
-    '<div class="fld" style="margin-bottom:10px"><label>ឬវាយឈ្មោះសិស្សដោយដៃ (បើមិនទាន់មានក្នុង Master DB)</label>' +
-      '<input id="clnAddName" placeholder="វាយឈ្មោះខ្មែរ..."></div>' +
+    '<div class="fld" style="margin-bottom:10px"><label>ឈ្មោះសិស្ស (វាយស្វែងរក ឬចុច ▾ ជ្រើសពី Master DB) *</label>' +
+      clnComboBuildHtml("clnAddStu", presetSid || "", "", true) +
+    '</div>' +
     '<div class="fld"><label>តួនាទី</label><select id="clnAddRole"><option value="Member">សមាជិក (Member)</option><option value="Leader">⭐ ប្រធានក្រុម (Leader)</option></select></div>',
     '<button class="btn btn-gray" onclick="closeModal()">បោះបង់</button>' +
-    '<button class="btn btn-green" onclick="submitCleaningAddMember()">💾 បន្ថែមសិស្ស</button>'
+    '<button class="btn btn-green" onclick="submitCleaningAddMember(this)">💾 បន្ថែមសិស្ស</button>'
   );
 }
 
-function submitCleaningAddMember() {
+function submitCleaningAddMember(btnEl) {
+  const sid = (document.getElementById("clnAddStuId") && document.getElementById("clnAddStuId").value.trim()) || "";
+  const nameKh = (document.getElementById("clnAddStuInput") && document.getElementById("clnAddStuInput").value.trim()) || "";
+  if (!sid && !nameKh) { toast("⚠️ សូមវាយឈ្មោះ ឬជ្រើសសិស្សពីបញ្ជី!"); return; }
   const payload = {
     teamId: document.getElementById("clnAddTeam").value,
-    studentId: document.getElementById("clnAddStu").value,
-    nameKh: document.getElementById("clnAddName").value.trim(),
+    studentId: sid,
+    nameKh: nameKh,
     role: document.getElementById("clnAddRole").value
   };
+  const doneBtn = clnSetBtnLoading(btnEl, "កំពុងបន្ថែមសិស្ស...");
   toast("⏳ កំពុងបន្ថែមសិស្ស...");
   google.script.run.withSuccessHandler(function (res) {
+    doneBtn();
     closeModal();
     toast(res.message || "✅ បានបន្ថែមសិស្ស!");
     loadCleaningData(true);
-  }).withFailureHandler(onFail).apiCleaningAddMember(P.token || P.pin, payload);
+  }).withFailureHandler(function (e) {
+    doneBtn();
+    onFail(e);
+  }).apiCleaningAddMember(P.token || P.pin, payload);
 }
 
 function openUnassignedStudentsModal() {
@@ -6017,49 +6287,58 @@ function openCleaningEditMemberModal(memberId) {
     return '<option value="' + esc(t.id) + '"' + (m.teamId === t.id ? " selected" : "") + '>' +
       esc((z ? z.nameKh : t.zoneId) + " — " + t.name) + '</option>';
   }).join("");
-  const stuOpts = (d.activeStudents || []).map(function (s) {
-    return '<option value="' + esc(s.id) + '"' + (m.studentId === s.id ? " selected" : "") + '>' +
-      esc(s.kh + " (" + s.id + " • ក្រុម " + s.group + ")") + '</option>';
-  }).join("");
 
   openModal("✏️ កែប្រែ / ផ្លាស់ទីសិស្ស៖ " + m.nameKh,
     '<input type="hidden" id="clnEdId" value="' + esc(m.id) + '">' +
     '<div class="fld" style="margin-bottom:10px"><label>ផ្លាស់ទីទៅក្រុម/ទីតាំង</label><select id="clnEdTeam">' + teamOpts + '</select></div>' +
-    '<div class="fld" style="margin-bottom:10px"><label>ភ្ជាប់ Student_ID (ដើម្បីបង្ហាញក្នុង Module 5)</label>' +
-      '<select id="clnEdSid"><option value="">-- មិនទាន់ភ្ជាប់ --</option>' + stuOpts + '</select></div>' +
-    '<div class="fld" style="margin-bottom:10px"><label>ឈ្មោះបង្ហាញ</label><input id="clnEdName" value="' + esc(m.nameKh) + '"></div>' +
+    '<div class="fld" style="margin-bottom:10px"><label>ឈ្មោះសិស្ស / ភ្ជាប់ Student_ID (វាយស្វែងរក ឬចុច ▾ ជ្រើសពី Master DB)</label>' +
+      clnComboBuildHtml("clnEdStu", m.studentId || "", m.nameKh || "", false) +
+    '</div>' +
     '<div class="fld"><label>តួនាទី</label><select id="clnEdRole">' +
       '<option value="Member"' + (m.role !== "Leader" ? " selected" : "") + '>សមាជិក (Member)</option>' +
       '<option value="Leader"' + (m.role === "Leader" ? " selected" : "") + '>⭐ ប្រធានក្រុម (Leader)</option>' +
     '</select></div>',
     '<button class="btn btn-gray" onclick="closeModal()">បោះបង់</button>' +
-    '<button class="btn btn-primary" onclick="submitCleaningEditMember()">💾 រក្សាទុក</button>'
+    '<button class="btn btn-primary" onclick="submitCleaningEditMember(this)">💾 រក្សាទុក</button>'
   );
 }
 
-function submitCleaningEditMember() {
+function submitCleaningEditMember(btnEl) {
+  const sid = (document.getElementById("clnEdStuId") && document.getElementById("clnEdStuId").value.trim()) || "";
+  const nameKh = (document.getElementById("clnEdStuInput") && document.getElementById("clnEdStuInput").value.trim()) || "";
+  if (!sid && !nameKh) { toast("⚠️ សូមវាយឈ្មោះ ឬជ្រើសសិស្ស!"); return; }
   const payload = {
     memberId: document.getElementById("clnEdId").value,
     teamId: document.getElementById("clnEdTeam").value,
-    studentId: document.getElementById("clnEdSid").value,
-    nameKh: document.getElementById("clnEdName").value.trim(),
+    studentId: sid,
+    nameKh: nameKh,
     role: document.getElementById("clnEdRole").value
   };
+  const doneBtn = clnSetBtnLoading(btnEl, "កំពុងរក្សាទុក...");
   toast("⏳ កំពុងរក្សាទុក...");
   google.script.run.withSuccessHandler(function (res) {
+    doneBtn();
     closeModal();
     toast(res.message || "✅ បានធ្វើបច្ចុប្បន្នភាព!");
     loadCleaningData(true);
-  }).withFailureHandler(onFail).apiCleaningUpdateMember(P.token || P.pin, payload);
+  }).withFailureHandler(function (e) {
+    doneBtn();
+    onFail(e);
+  }).apiCleaningUpdateMember(P.token || P.pin, payload);
 }
 
-function removeCleaningMember(memberId, nameKh) {
+function removeCleaningMember(memberId, nameKh, btnEl) {
   if (!confirm("តើអ្នកពិតជាចង់ដក «" + nameKh + "» ចេញពីវេនសម្អាតមែនទេ?")) return;
+  const doneBtn = clnSetBtnLoading(btnEl, "");
   toast("⏳ កំពុងដកសិស្ស...");
   google.script.run.withSuccessHandler(function (res) {
+    doneBtn();
     toast(res.message || "✅ បានដកសិស្ស!");
     loadCleaningData(true);
-  }).withFailureHandler(onFail).apiCleaningRemoveMember(P.token || P.pin, memberId);
+  }).withFailureHandler(function (e) {
+    doneBtn();
+    onFail(e);
+  }).apiCleaningRemoveMember(P.token || P.pin, memberId);
 }
 
 
@@ -6136,14 +6415,13 @@ function openCleaningRotateModal() {
     '<div style="font-size:12.5px;font-weight:700;margin-bottom:6px;color:#1e3a8a">👀 មើលជាមុន (Preview មុនបញ្ជាក់)៖</div>' +
     '<div id="clnRotPreview" style="max-height:240px;overflow-y:auto"></div>',
     '<button class="btn btn-gray" onclick="closeModal()">បោះបង់</button>' +
-    '<button id="btnDoRotate" class="btn btn-primary" onclick="executeCleaningRotateNow()">✅ បញ្ជាក់ Rotate វេនថ្មី</button>'
+    '<button id="btnDoRotate" class="btn btn-primary" onclick="executeCleaningRotateNow(this)">✅ បញ្ជាក់ Rotate វេនថ្មី</button>'
   );
   updateRotatePreviewTable();
 }
 
-function executeCleaningRotateNow() {
-  const btn = document.getElementById("btnDoRotate");
-  if (btn) { btn.disabled = true; btn.textContent = "⏳ កំពុងបង្វិលវេន..."; }
+function executeCleaningRotateNow(btnEl) {
+  const doneBtn = clnSetBtnLoading(btnEl || document.getElementById("btnDoRotate"), "កំពុងបង្វិលវេន...");
   const opts = {
     mode: document.getElementById("clnRotMode").value,
     direction: Number(document.getElementById("clnRotDir").value) || 1,
@@ -6154,11 +6432,12 @@ function executeCleaningRotateNow() {
     postAnnouncement: document.getElementById("clnRotAnn").checked
   };
   google.script.run.withSuccessHandler(function (res) {
+    doneBtn();
     closeModal();
     toast(res.message || "✅ បាន Rotate វេនថ្មីរួចរាល់!", 6000);
     loadCleaningData(true);
   }).withFailureHandler(function (e) {
-    if (btn) { btn.disabled = false; btn.textContent = "✅ បញ្ជាក់ Rotate វេនថ្មី"; }
+    doneBtn();
     onFail(e);
   }).apiCleaningRotateNow(P.token || P.pin, opts);
 }
