@@ -1610,6 +1610,10 @@ function uploadCert(internshipId) {
   .doc-prev-body { flex: 1; overflow: auto; padding: 12px; text-align: center; background: #f1f5f9; }
   .doc-prev-body img { max-width: 100%; max-height: 74vh; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.15); background: #fff; }
   .doc-prev-body iframe { width: 100%; height: 74vh; border: none; border-radius: 8px; background: #fff; }
+  @keyframes docSpin { to { transform: rotate(360deg); } }
+  .doc-spin { display: inline-block; width: 13px; height: 13px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; vertical-align: -2px; margin-right: 5px; animation: docSpin .7s linear infinite; }
+  .doc-up-btn[data-uploading="1"] { opacity: .82 !important; cursor: wait !important; }
+  .doc-up-prog { position: sticky; top: 0; z-index: 12; background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; font-weight: 700; margin-bottom: 10px; box-shadow: 0 4px 12px rgba(245,158,11,.2); }
   @media (max-width: 680px) {
     .doc-other-form { grid-template-columns: 1fr; }
   }
@@ -1746,7 +1750,7 @@ function renderStudentDocsModal() {
           '<span>👨‍🎓 បង្ហាញឱ្យសិស្ស/អាណាព្យាបាល (Module 5)</span>' +
         '</label>' +
       '</div>' +
-      '<div id="docUploadProg" class="hidden" style="background:#fef3c7;border:1px solid #fcd34d;color:#92400e;border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:700;margin-bottom:10px"></div>';
+      '<div id="docUploadProg" class="doc-up-prog hidden"></div>';
   }
 
   
@@ -1765,7 +1769,7 @@ function renderStudentDocsModal() {
           '</div>' +
           (editable
             ? '<div class="doc-slot-btns">' +
-                '<button type="button" class="btn btn-teal btn-sm" onclick="triggerDocFileUpload(\'' + esc(t.code) + '\')">⬆️ Upload File</button>' +
+                '<button type="button" id="docUpBtn_' + esc(t.code) + '" class="btn btn-teal btn-sm doc-up-btn" onclick="triggerDocFileUpload(\'' + esc(t.code) + '\',this)">⬆️ Upload File</button>' +
                 '<button type="button" class="btn btn-gray btn-sm" onclick="toggleDocLinkBox(\'' + esc(t.code) + '\')">🔗 ដាក់ Link</button>' +
               '</div>'
             : '') +
@@ -1789,7 +1793,7 @@ function renderStudentDocsModal() {
         ? '<div class="doc-other-form">' +
             '<div><label>ឈ្មោះឯកសារ *</label><input id="docOtherLabel" placeholder="ឧ. ប័ណ្ណសមធម៌ ឬ លិខិតបញ្ជាក់..."></div>' +
             '<div><label>កំណត់ចំណាំ (ស្រេចចិត្ត)</label><input id="docOtherNote" placeholder="សម្គាល់បន្ថែម..."></div>' +
-            '<button type="button" class="btn btn-teal btn-sm" onclick="triggerOtherDocUpload()">⬆️ Upload File</button>' +
+            '<button type="button" id="docUpBtn_OTHER" class="btn btn-teal btn-sm doc-up-btn" onclick="triggerOtherDocUpload(this)">⬆️ Upload File</button>' +
             '<button type="button" class="btn btn-gray btn-sm" onclick="toggleDocLinkBox(\'OTHER\')">🔗 ដាក់ Link</button>' +
           '</div>' +
           (DOCS_UI.linkSlot === "OTHER" ? renderDocLinkInlineBox("OTHER") : '')
@@ -1894,14 +1898,56 @@ function submitDocLink(code) {
 }
 
 let _PENDING_DOC_TARGET = null;
-function triggerDocFileUpload(code) {
-  if (DOCS_UI.busy) { toast("⏳ កំពុង Upload ឯកសារ — សូមរង់ចាំបន្តិច!"); return; }
-  _PENDING_DOC_TARGET = { code: code, label: docTypeLabelByCode(code), notes: "" };
-  const inp = document.getElementById("docMultiPicker");
-  if (inp) { inp.value = ""; inp.click(); }
+let _DOC_PICK_RESTORE_TM = null;
+
+function setDocUploadBtnState(btnId, labelHtml) {
+  const b = btnId ? document.getElementById(btnId) : null;
+  if (!b) return;
+  if (labelHtml) {
+    if (!b.getAttribute("data-orig-html")) b.setAttribute("data-orig-html", b.innerHTML);
+    b.setAttribute("data-uploading", "1");
+    b.disabled = true;
+    b.innerHTML = '<span class="doc-spin"></span>' + labelHtml;
+  } else {
+    b.removeAttribute("data-uploading");
+    b.disabled = false;
+    const orig = b.getAttribute("data-orig-html");
+    if (orig) b.innerHTML = orig;
+  }
 }
 
-function triggerOtherDocUpload() {
+function clearDocPickerPendingState() {
+  if (_DOC_PICK_RESTORE_TM) { clearTimeout(_DOC_PICK_RESTORE_TM); _DOC_PICK_RESTORE_TM = null; }
+  if (!DOCS_UI.busy && _PENDING_DOC_TARGET && _PENDING_DOC_TARGET.btnId) {
+    setDocUploadBtnState(_PENDING_DOC_TARGET.btnId, "");
+  }
+}
+
+function openDocFilePickerForTarget(target) {
+  _PENDING_DOC_TARGET = target;
+  setDocUploadBtnState(target.btnId, "កំពុងជ្រើស File...");
+  const inp = document.getElementById("docMultiPicker");
+  if (!inp) { clearDocPickerPendingState(); return; }
+  inp.value = "";
+  inp.oncancel = function () { clearDocPickerPendingState(); };
+  const onWinFocus = function () {
+    window.removeEventListener("focus", onWinFocus);
+    if (_DOC_PICK_RESTORE_TM) clearTimeout(_DOC_PICK_RESTORE_TM);
+    _DOC_PICK_RESTORE_TM = setTimeout(function () {
+      if (!DOCS_UI.busy) clearDocPickerPendingState();
+    }, 900);
+  };
+  window.addEventListener("focus", onWinFocus);
+  inp.click();
+}
+
+function triggerDocFileUpload(code, btnEl) {
+  if (DOCS_UI.busy) { toast("⏳ កំពុង Upload ឯកសារ — សូមរង់ចាំបន្តិច!"); return; }
+  const btnId = (btnEl && btnEl.id) ? btnEl.id : ("docUpBtn_" + code);
+  openDocFilePickerForTarget({ code: code, label: docTypeLabelByCode(code), notes: "", btnId: btnId });
+}
+
+function triggerOtherDocUpload(btnEl) {
   if (DOCS_UI.busy) { toast("⏳ កំពុង Upload ឯកសារ — សូមរង់ចាំបន្តិច!"); return; }
   const lbl = (document.getElementById("docOtherLabel") || {}).value || "";
   const note = (document.getElementById("docOtherNote") || {}).value || "";
@@ -1911,9 +1957,8 @@ function triggerOtherDocUpload() {
     if (el) el.focus();
     return;
   }
-  _PENDING_DOC_TARGET = { code: "OTHER", label: lbl.trim(), notes: note.trim() };
-  const inp = document.getElementById("docMultiPicker");
-  if (inp) { inp.value = ""; inp.click(); }
+  const btnId = (btnEl && btnEl.id) ? btnEl.id : "docUpBtn_OTHER";
+  openDocFilePickerForTarget({ code: "OTHER", label: lbl.trim(), notes: note.trim(), btnId: btnId });
 }
 
 function prepareDocFileForUpload(file) {
@@ -1972,9 +2017,11 @@ function prepareDocFileForUpload(file) {
 
 async function handleDocFilesPicked(input) {
   const files = input && input.files ? Array.prototype.slice.call(input.files) : [];
-  if (!files.length || !_PENDING_DOC_TARGET) return;
+  if (!files.length || !_PENDING_DOC_TARGET) { clearDocPickerPendingState(); return; }
+  if (_DOC_PICK_RESTORE_TM) { clearTimeout(_DOC_PICK_RESTORE_TM); _DOC_PICK_RESTORE_TM = null; }
   const target = _PENDING_DOC_TARGET;
   DOCS_UI.busy = true;
+  document.querySelectorAll(".doc-up-btn").forEach(function (b) { b.disabled = true; });
   const prog = document.getElementById("docUploadProg");
   if (prog) prog.classList.remove("hidden");
 
@@ -1982,8 +2029,12 @@ async function handleDocFilesPicked(input) {
   try {
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
-      if (prog) prog.textContent = "⏳ កំពុង Upload (" + (i + 1) + "/" + files.length + ")៖ " + f.name + " ទៅ Google Drive...";
+      const stepTag = files.length > 1 ? (" (" + (i + 1) + "/" + files.length + ")") : "";
+      setDocUploadBtnState(target.btnId, "កំពុងរៀបចំ" + stepTag + "...");
+      if (prog) prog.innerHTML = '<span class="doc-spin"></span>កំពុងរៀបចំ' + stepTag + '៖ ' + esc(f.name) + '...';
       const prepped = await prepareDocFileForUpload(f);
+      setDocUploadBtnState(target.btnId, "កំពុង Upload" + stepTag + "...");
+      if (prog) prog.innerHTML = '<span class="doc-spin"></span>កំពុង Upload' + stepTag + '៖ ' + esc(f.name) + ' ទៅ Google Drive...';
       const res = await new Promise(function (resolve, reject) {
         google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).apiUploadStudentDoc(S.pin, {
           studentId: DOCS_UI.sid,
