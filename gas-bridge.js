@@ -1,6 +1,9 @@
 /**
- * Don Bosco Battambang — GitHub Pages <-> Google Apps Script RPC Bridge
- * Polyfills google.script.run & google.script.history for standalone GitHub Pages hosting.
+ * Don Bosco Battambang — GitHub Pages <-> Google Apps Script RPC Bridge (v2)
+ * • Polyfills google.script.run & google.script.history for standalone GitHub Pages hosting.
+ * • Automatic Login-style Loading Spinner & Disabled Guard for EVERY button calling GAS RPC
+ *   (covers all 4 Staff Modules: Portal & Docs, Profile, Attendance, Scores — including confirm() actions
+ *    and cross-module navigation links, while preserving existing custom button loaders untouched).
  */
 (function () {
   "use strict";
@@ -10,6 +13,150 @@
     attend:  "./attend.html",
     scores:  "./scores.html"
   };
+
+  var SILENT_RPCS = {
+    apiSsoLogout: true,
+    apiArchiveDocumentToDrive: true,
+    __ping: true
+  };
+
+  // Inject smooth spinner CSS once
+  function ensureSpinnerCss() {
+    if (typeof document === "undefined" || document.getElementById("gbSpinStyle")) return;
+    var st = document.createElement("style");
+    st.id = "gbSpinStyle";
+    st.textContent =
+      "@keyframes gbSpin{to{transform:rotate(360deg)}}" +
+      ".gb-spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;vertical-align:-2px;margin-right:5px;animation:gbSpin .7s linear infinite}" +
+      ".gb-spin-only{margin-right:0}" +
+      "button[data-gb-loading='1'],a[data-gb-loading='1']{opacity:.78 !important;cursor:wait !important;pointer-events:none !important}";
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  // Track the most recently clicked button (survives synchronous window.confirm dialogs!)
+  var lastBtn = null;
+  var lastBtnTs = 0;
+
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", ensureSpinnerCss);
+    } else {
+      ensureSpinnerCss();
+    }
+
+    document.addEventListener("click", function (ev) {
+      if (!ev || !ev.target || !ev.target.closest) return;
+      var btn = ev.target.closest("button");
+      if (btn) {
+        lastBtn = btn;
+        lastBtnTs = Date.now();
+        return;
+      }
+      // Also show instant loading feedback on same-tab Module navigation links (<a class="sso-link"> / <a class="btn">)
+      var a = ev.target.closest("a.sso-link, a.btn, a.portal-back-link, a.btn-reload");
+      if (a && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && ev.button === 0) {
+        var href = String(a.getAttribute("href") || "").trim();
+        var tgt = String(a.getAttribute("target") || "").toLowerCase();
+        if (href && href.indexOf("#") !== 0 && href.indexOf("javascript:") !== 0 && tgt !== "_blank" && !a.hasAttribute("download")) {
+          ensureSpinnerCss();
+          if (a.getAttribute("data-gb-loading") !== "1") {
+            a.setAttribute("data-gb-loading", "1");
+            a.innerHTML = '<span class="gb-spin"></span>' + a.innerHTML;
+          }
+        }
+      }
+    }, true);
+  }
+
+  // Wrap window.confirm so Delete/Revoke/Reset buttons keep loading attribution after user clicks OK
+  if (typeof window !== "undefined" && typeof window.confirm === "function") {
+    var origConfirm = window.confirm;
+    window.confirm = function (msg) {
+      var ok = origConfirm.call(window, msg);
+      if (ok && lastBtn) lastBtnTs = Date.now();
+      return ok;
+    };
+  }
+
+  function isExcludedButton(btn) {
+    if (!btn) return true;
+    var cls = " " + String(btn.className || "") + " ";
+    var id = String(btn.id || "");
+    if (id === "btnLogout") return true;
+    if (/ (tab|lm-btn|btn-x|btn-close|sso-out-mini|btn-out|cln-combo-ico) /.test(cls)) return true;
+    return false;
+  }
+
+  function pickLoadingLabel(rawText) {
+    var txt = String(rawText || "").replace(/\s+/g, " ").trim();
+    // Strip leading/trailing emojis/symbols to check if it's an icon-only button (e.g. "🗑️", "✏️", "✕")
+    var letters = txt.replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D✕✖✓✔➕➖🔄⏳⚡⛔🚪👁️📝💾📥📤📨🗑️⚙️🎨👥📅🔑📲🏫👤📊🏆🏅🖨️📑]/gu, "").trim();
+    if (!letters || letters.length <= 2) return ""; // Spinner only so tiny icon buttons keep exact width!
+    if (/រក្សាទុក|save/i.test(txt)) return "កំពុងរក្សាទុក...";
+    if (/ផ្ញើ|send|telegram/i.test(txt)) return "កំពុងផ្ញើ...";
+    if (/លុប|delete|revoke|ផ្ដាច់|បង្ខំចាកចេញ|ដក/i.test(txt)) return "កំពុងដំណើរការ...";
+    if (/excel|pdf|word|បោះពុម្ព|export|preview|បង្កើត|backup/i.test(txt)) return "កំពុងបង្កើត...";
+    if (/upload|ផ្ទុកឡើង|import/i.test(txt)) return "កំពុងផ្ទុកឡើង...";
+    if (/បន្ថែម|add/i.test(txt)) return "កំពុងបន្ថែម...";
+    if (/ទាញ|sync|គណនា|refresh|សាកម្ដងទៀត|មើល|ជ្រើស/i.test(txt)) return "កំពុងទាញទិន្នន័យ...";
+    if (/អនុម័ត|បញ្ជាក់|approve|reset|តេស្ត|test/i.test(txt)) return "កំពុងដំណើរការ...";
+    return "កំពុងដំណើរការ...";
+  }
+
+  function acquireAutoBtnLoading(fnName) {
+    if (SILENT_RPCS[fnName] || typeof document === "undefined") return function () {};
+    var btn = lastBtn;
+    if (!btn || (Date.now() - lastBtnTs) > 650) return function () {};
+    if (isExcludedButton(btn)) return function () {};
+    if (document.body && !document.body.contains(btn)) return function () {};
+
+    // Already managed by our auto-loader (e.g. 1 click fired 2 parallel RPCs) -> ref-count!
+    if (btn.getAttribute("data-gb-loading") === "1") {
+      btn._gbCount = (btn._gbCount || 1) + 1;
+      return makeRelease(btn);
+    }
+
+    // If the button ALREADY has its own custom loader (disabled before RPC started, e.g. #btnLogin or clnSetBtnLoading), leave it untouched!
+    if (btn.disabled) return function () {};
+
+    ensureSpinnerCss();
+    btn._gbOrigHtml = btn.innerHTML;
+    btn._gbCount = 1;
+    btn.setAttribute("data-gb-loading", "1");
+    btn.disabled = true;
+
+    var lbl = pickLoadingLabel(btn.textContent || "");
+    btn.innerHTML = lbl
+      ? ('<span class="gb-spin"></span>' + lbl)
+      : '<span class="gb-spin gb-spin-only"></span>';
+
+    // Safety failsafe: never allow a button to stay stuck > 35s
+    btn._gbTimer = setTimeout(function () { forceRelease(btn); }, 35000);
+    return makeRelease(btn);
+  }
+
+  function forceRelease(btn) {
+    if (!btn || btn.getAttribute("data-gb-loading") !== "1") return;
+    if (btn._gbTimer) { clearTimeout(btn._gbTimer); btn._gbTimer = null; }
+    btn._gbCount = 0;
+    btn.removeAttribute("data-gb-loading");
+    btn.disabled = false;
+    if (btn._gbOrigHtml !== undefined) {
+      btn.innerHTML = btn._gbOrigHtml;
+      btn._gbOrigHtml = undefined;
+    }
+  }
+
+  function makeRelease(btn) {
+    var released = false;
+    return function release() {
+      if (released) return;
+      released = true;
+      if (!btn || btn.getAttribute("data-gb-loading") !== "1") return;
+      btn._gbCount = Math.max(0, (btn._gbCount || 1) - 1);
+      if (btn._gbCount === 0) forceRelease(btn);
+    };
+  }
 
   function rewriteNavUrls(data) {
     if (data && typeof data === "object" && Array.isArray(data.nav)) {
@@ -29,6 +176,8 @@
       if (typeof onFail === "function") onFail(new Error("Missing GAS_API_URL"), userObj);
       return;
     }
+    var releaseBtn = acquireAutoBtnLoading(fnName);
+
     fetch(apiUrl, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -46,6 +195,7 @@
         } catch (e) {
           throw new Error("NetworkError: Invalid server response");
         }
+        releaseBtn();
         if (parsed && parsed.ok === true) {
           var data = rewriteNavUrls(parsed.data);
           if (typeof onOk === "function") onOk(data, userObj);
@@ -55,6 +205,7 @@
         }
       })
       .catch(function (err) {
+        releaseBtn();
         if (typeof onFail === "function") {
           var e = err instanceof Error ? err : new Error(String(err || "NetworkError"));
           if (!/NetworkError|HTTP|TIMEOUT/i.test(e.message) && /Failed to fetch|Load failed|Network/i.test(e.message)) {
