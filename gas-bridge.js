@@ -1,9 +1,10 @@
 /**
- * Don Bosco Battambang — GitHub Pages <-> Google Apps Script RPC Bridge (v2)
+ * Don Bosco Battambang — GitHub Pages <-> Google Apps Script RPC Bridge (v3)
  * • Polyfills google.script.run & google.script.history for standalone GitHub Pages hosting.
  * • Automatic Login-style Loading Spinner & Disabled Guard for EVERY button calling GAS RPC
- *   (covers all 4 Staff Modules: Portal & Docs, Profile, Attendance, Scores — including confirm() actions
- *    and cross-module navigation links, while preserving existing custom button loaders untouched).
+ *   (covers all 4 Staff Modules: Portal & Docs, Profile, Attendance, Scores — including confirm() actions,
+ *    handlers that set btn.disabled=true without loading text, and cross-module navigation links).
+ * • Global z-index layering fix so modals & toasts always appear cleanly above the sticky .sso-nav bar.
  */
 (function () {
   "use strict";
@@ -20,7 +21,7 @@
     __ping: true
   };
 
-  // Inject smooth spinner CSS once
+  // Inject smooth spinner CSS + global modal/toast z-index layering above sticky .sso-nav (z-index:65)
   function ensureSpinnerCss() {
     if (typeof document === "undefined" || document.getElementById("gbSpinStyle")) return;
     var st = document.createElement("style");
@@ -29,7 +30,10 @@
       "@keyframes gbSpin{to{transform:rotate(360deg)}}" +
       ".gb-spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;vertical-align:-2px;margin-right:5px;animation:gbSpin .7s linear infinite}" +
       ".gb-spin-only{margin-right:0}" +
-      "button[data-gb-loading='1'],a[data-gb-loading='1']{opacity:.78 !important;cursor:wait !important;pointer-events:none !important}";
+      "button[data-gb-loading='1'],a[data-gb-loading='1']{opacity:.78 !important;cursor:wait !important;pointer-events:none !important}" +
+      ".modal-bg,.modal{z-index:200 !important}" +
+      ".doc-prev-bg{z-index:250 !important}" +
+      ".toast,#toast{z-index:300 !important}";
     (document.head || document.documentElement).appendChild(st);
   }
 
@@ -99,8 +103,17 @@
     if (/upload|ផ្ទុកឡើង|import/i.test(txt)) return "កំពុងផ្ទុកឡើង...";
     if (/បន្ថែម|add/i.test(txt)) return "កំពុងបន្ថែម...";
     if (/ទាញ|sync|គណនា|refresh|សាកម្ដងទៀត|មើល|ជ្រើស/i.test(txt)) return "កំពុងទាញទិន្នន័យ...";
-    if (/អនុម័ត|បញ្ជាក់|approve|reset|តេស្ត|test/i.test(txt)) return "កំពុងដំណើរការ...";
+    if (/អនុម័ត|approve/i.test(txt)) return "កំពុងអនុម័ត...";
+    if (/បដិសេធ|reject/i.test(txt)) return "កំពុងបដិសេធ...";
+    if (/បញ្ជាក់|reset|តេស្ត|test/i.test(txt)) return "កំពុងដំណើរការ...";
     return "កំពុងដំណើរការ...";
+  }
+
+  function hasCustomLoadingText(btn) {
+    if (!btn) return false;
+    if (btn.querySelector && btn.querySelector(".gb-spin")) return true;
+    var txt = String(btn.textContent || "").trim();
+    return /⏳|កំពុង|loading|\.\.\.|…/i.test(txt);
   }
 
   function acquireAutoBtnLoading(fnName) {
@@ -116,10 +129,12 @@
       return makeRelease(btn);
     }
 
-    // If the button ALREADY has its own custom loader (disabled before RPC started, e.g. #btnLogin or clnSetBtnLoading), leave it untouched!
-    if (btn.disabled) return function () {};
+    // If the button ALREADY shows its own custom loading text (e.g. #btnLogin "⏳ កំពុងចូលប្រព័ន្ធ..."), leave it untouched!
+    // If it was ONLY disabled without loading text (e.g. Leave Approve/Reject buttons), STILL show the spinner!
+    if (btn.disabled && hasCustomLoadingText(btn)) return function () {};
 
     ensureSpinnerCss();
+    btn._gbWasDisabled = !!btn.disabled;
     btn._gbOrigHtml = btn.innerHTML;
     btn._gbCount = 1;
     btn.setAttribute("data-gb-loading", "1");
@@ -131,16 +146,17 @@
       : '<span class="gb-spin gb-spin-only"></span>';
 
     // Safety failsafe: never allow a button to stay stuck > 35s
-    btn._gbTimer = setTimeout(function () { forceRelease(btn); }, 35000);
+    btn._gbTimer = setTimeout(function () { forceRelease(btn, true); }, 35000);
     return makeRelease(btn);
   }
 
-  function forceRelease(btn) {
+  function forceRelease(btn, fromTimeout) {
     if (!btn || btn.getAttribute("data-gb-loading") !== "1") return;
     if (btn._gbTimer) { clearTimeout(btn._gbTimer); btn._gbTimer = null; }
     btn._gbCount = 0;
     btn.removeAttribute("data-gb-loading");
-    btn.disabled = false;
+    if (!btn._gbWasDisabled || fromTimeout) btn.disabled = false;
+    btn._gbWasDisabled = false;
     if (btn._gbOrigHtml !== undefined) {
       btn.innerHTML = btn._gbOrigHtml;
       btn._gbOrigHtml = undefined;
