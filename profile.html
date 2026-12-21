@@ -7,9 +7,10 @@
 <script>window.GAS_API_URL = "https://script.google.com/macros/s/AKfycbxRZ_fmtVPn-lxm2mY5TFooWR9hiKmH1xHUDHCi8jdx5scjm2LX6wzOBIT9NnyOAaudgA/exec";</script>
 <script src="gas-bridge.js"></script>
 
+  
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Kantumruy&#43;Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Don Bosco SMS">
@@ -556,14 +557,21 @@ function renderProfileTab() {
     '<option value="' + st + '"' + (f.st === st ? " selected" : "") + '>' + (st === "ALL" ? "គ្រប់ស្ថានភាព" : st) + '</option>'
   ).join("");
 
-  const actionsHtml = canEdit("profile")
-    ? '<div class="toolbar-actions">' +
-        '<button class="btn btn-teal" onclick="openProfileForm(null)">➕ សិស្សថ្មី</button>' +
+  const docFilterHtml = '<select style="width:auto;padding:7px 10px;font-size:12.5px" onchange="S.filters.profile.doc=this.value;renderProfileList()">' +
+    '<option value="ALL"' + (f.doc === "ALL" ? " selected" : "") + '>📁 ឯកសារ៖ ទាំងអស់</option>' +
+    '<option value="HAS"' + (f.doc === "HAS" ? " selected" : "") + '>✅ មានឯកសារ</option>' +
+    '<option value="COMPLETE"' + (f.doc === "COMPLETE" ? " selected" : "") + '>🌟 គ្រប់ 10/10</option>' +
+    '<option value="MISSING"' + (f.doc === "MISSING" ? " selected" : "") + '>⬜ មិនទាន់ដាក់ឯកសារ</option>' +
+  '</select>';
+  const actionsHtml = '<div class="toolbar-actions">' +
+    (canEdit("profile")
+      ? '<button class="btn btn-teal" onclick="openProfileForm(null)">➕ សិស្សថ្មី</button>' +
         '<button class="btn btn-blue" onclick="openImportExcelModal()">📤 Import Excel</button>' +
-        '<button class="btn btn-green" onclick="downloadStudentExcelTemplate()">📥 ទាញយកគម្រូ Excel (.xlsx)</button>' +
-        '<span style="font-size:12px;color:#64748b;margin-left:auto">ID បន្ទាប់៖ <b>DBSBG[ជំនាន់]' + ("0000" + S.nextSeq).slice(-4) + '</b></span>' +
-      '</div>'
-    : "";
+        '<button class="btn btn-green" onclick="downloadStudentExcelTemplate()">📥 ទាញយកគម្រូ Excel (.xlsx)</button>'
+      : '') +
+    docFilterHtml +
+    (canEdit("profile") ? '<span style="font-size:12px;color:#64748b;margin-left:auto">ID បន្ទាប់៖ <b>DBSBG[ជំនាន់]' + ("0000" + S.nextSeq).slice(-4) + '</b></span>' : '') +
+  '</div>';
 
   const view = document.getElementById("view-profile");
   view.innerHTML =
@@ -590,6 +598,9 @@ function renderProfileList() {
     if (f.gen !== "ALL" && String(s.gen) !== f.gen) return false;
     if (f.grp !== "ALL" && String(s.group).toUpperCase() !== f.grp) return false;
     if (f.st !== "ALL" && s.status !== f.st) return false;
+    if (f.doc === "HAS" && !(Number(s.docTotal) > 0)) return false;
+    if (f.doc === "COMPLETE" && (Number(s.docStd) || 0) < 10) return false;
+    if (f.doc === "MISSING" && Number(s.docTotal) > 0) return false;
     if (q && (s.id + " " + s.kh + " " + s.en + " " + (s.phone || "") + " " + (s.skill || "")).toLowerCase().indexOf(q) === -1) return false;
     return true;
   });
@@ -603,7 +614,7 @@ function renderProfileList() {
         '<div class="item-title">' + esc(s.kh || s.en || s.id) + (s.kh && s.en ? ' <span style="font-weight:500;color:#64748b">(' + esc(s.en) + ')</span>' : "") + '</div>' +
         '<div class="item-meta">' + esc(s.id) + ' • ជំនាន់ ' + esc(s.gen || "-") + ' • ក្រុម ' + esc(s.group || "-") + (s.skill ? ' • ' + esc(s.skill) : "") + (s.phone ? ' • 📞 ' + esc(s.phone) : "") + '</div>' +
       '</div>' +
-      '<div class="item-actions">' + statusPill(s.status) + '</div>' +
+      '<div class="item-actions">' + (typeof docBadgeHtml === "function" ? docBadgeHtml(s) : "") + '<button type="button" class="btn btn-teal btn-sm" onclick="event.stopPropagation();openStudentDocsModal(\'' + esc(s.id) + '\')">📁 ឯកសារ</button>' + statusPill(s.status) + '</div>' +
     '</div>'
   ).join("");
 }
@@ -660,7 +671,21 @@ function viewProfile(sid) {
         rel.internships.map(r => '<div class="item-meta">• ' + esc(r.Company_Name) + ' (' + esc(r.Start_Date || "-") + ' → ' + esc(r.End_Date || "-") + ') ' + statusPill(r.Internship_Status) + (r.Company_Cert_URL ? ' <a href="' + esc(r.Company_Cert_URL) + '" target="_blank">📎 លិខិតបញ្ជាក់</a>' : "") + '</div>').join("");
     }
 
-    const foot = (canEdit("profile") ? '<button class="btn btn-blue" id="btnOpenEditProfile">✏️ កែប្រែប្រវត្តិ</button>' : "") +
+    if (res.docs && res.docs.summary) {
+      const ds = res.docs.summary;
+      const dItems = res.docs.items || [];
+      body += '<div class="sec-h" style="margin:8px 0 6px;display:flex;justify-content:space-between;align-items:center">' +
+        '<span>📁 ឯកសារសិស្ស (' + ds.stdDone + '/' + ds.stdTotal + ' ប្រភេទ • ' + ds.totalFiles + ' Files)</span>' +
+        '<button type="button" class="btn btn-teal btn-sm" onclick="openStudentDocsModal(\'' + esc(s.Student_ID) + '\')">📂 គ្រប់គ្រង / បញ្ចូលឯកសារ</button>' +
+      '</div>' +
+      (dItems.length
+        ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">' + dItems.slice(0, 12).map(d =>
+            '<span class="pill ' + (d.shareMode === "Link_View" ? "p-green" : "p-amber") + '">' + (d.shareMode === "Link_View" ? "🔗 " : "🔒 ") + esc(d.docLabel || d.fileName) + '</span>'
+          ).join("") + (dItems.length > 12 ? '<span class="pill p-gray">+' + (dItems.length - 12) + ' ទៀត</span>' : '') + '</div>'
+        : '<div class="item-meta">មិនទាន់មានឯកសារសិស្សបាន Upload នៅឡើយទេ — ចុច «📂 គ្រប់គ្រង / បញ្ចូលឯកសារ» ដើម្បីដាក់ឯកសារ!</div>');
+    }
+    const foot = '<button class="btn btn-teal" onclick="openStudentDocsModal(\'' + esc(s.Student_ID) + '\')">📁 ឯកសារសិស្ស</button>' +
+      (canEdit("profile") ? '<button class="btn btn-blue" id="btnOpenEditProfile">✏️ កែប្រែប្រវត្តិ</button>' : "") +
       '<button class="btn btn-gray" onclick="closeModal()">បិទ</button>';
     openModal("👤 " + (s.Khmer_Name || s.English_Name) + " (" + s.Student_ID + ")", body, foot);
     const editBtn = document.getElementById("btnOpenEditProfile");
@@ -1552,6 +1577,549 @@ function uploadCert(internshipId) {
     }).apiUploadCert(S.pin, internshipId, file.name, file.type, base64);
   };
   reader.readAsDataURL(file);
+}
+</script>  <style>
+  .doc-top-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .doc-prog-wrap { flex: 1; min-width: 190px; }
+  .doc-prog-track { height: 8px; background: #dbeafe; border-radius: 99px; overflow: hidden; margin-top: 5px; }
+  .doc-prog-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #16a34a); border-radius: 99px; transition: width .25s ease; }
+  .doc-policy-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; font-size: 12px; }
+  .doc-policy-bar select { width: auto; padding: 5px 8px; font-size: 12px; border-radius: 8px; }
+  .doc-slot { border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 10px 11px; margin-bottom: 8px; background: #fff; }
+  .doc-slot.has-file { border-color: #86efac; background: #f0fdf4; }
+  .doc-slot-hdr { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .doc-slot-title { font-size: 13.5px; font-weight: 700; color: #0f172a; }
+  .doc-slot-sub { font-size: 11.5px; color: #64748b; }
+  .doc-slot-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+  .doc-file-list { margin-top: 8px; display: grid; gap: 6px; }
+  .doc-file-row { background: #fff; border: 1px solid #e2e8f0; border-radius: 9px; padding: 7px 9px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .doc-file-info { flex: 1; min-width: 180px; }
+  .doc-file-name { font-size: 12.5px; font-weight: 700; color: #1e293b; word-break: break-word; }
+  .doc-file-meta { font-size: 11px; color: #64748b; margin-top: 2px; }
+  .doc-file-acts { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .doc-chip-btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 99px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .doc-chip-btn.priv { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+  .doc-chip-btn.linkv { background: #dcfce7; border-color: #86efac; color: #166534; }
+  .doc-chip-btn.vis-yes { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+  .doc-chip-btn.vis-no { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+  .doc-other-form { display: grid; grid-template-columns: 1.3fr 1fr auto auto; gap: 6px; align-items: end; margin-top: 8px; background: #f8fafc; padding: 8px; border-radius: 10px; border: 1px dashed #94a3b8; }
+  .doc-link-pop { margin-top: 8px; padding: 9px; background: #eff6ff; border: 1px solid #93c5fd; border-radius: 10px; display: grid; gap: 6px; }
+  .doc-prev-bg { position: fixed; inset: 0; background: rgba(15,23,42,.75); z-index: 95; display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .doc-prev-card { background: #fff; border-radius: 14px; width: 100%; max-width: 860px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .doc-prev-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: #1e3a8a; color: #fff; }
+  .doc-prev-body { flex: 1; overflow: auto; padding: 12px; text-align: center; background: #f1f5f9; }
+  .doc-prev-body img { max-width: 100%; max-height: 74vh; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.15); background: #fff; }
+  .doc-prev-body iframe { width: 100%; height: 74vh; border: none; border-radius: 8px; background: #fff; }
+  @media (max-width: 680px) {
+    .doc-other-form { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+const DOCS_UI = {
+  sid: "",
+  data: null,
+  busy: false,
+  shareMode: (function () { try { return localStorage.getItem("db_doc_share_mode") || "Private"; } catch (e) { return "Private"; } })(),
+  visStudent: "Yes",
+  linkSlot: "",
+  previewBlobUrl: ""
+};
+
+const DOC_TYPES_FALLBACK = [
+  { code: "ADMISSION_FORM", kh: "ពាក្យសុំចុះឈ្មោះចូលរៀន", en: "Admission Form", hintKh: "ទំព័រ ១ (ឬឈុតពេញ ៥ ទំព័រ)", required: true },
+  { code: "PERSONAL_CV",    kh: "ប្រវត្តិរូបសង្ខេប", en: "Personal Information (CV)", hintKh: "១ សន្លឹក (ទំព័រ ២–៣)", required: true },
+  { code: "HOME_MAP",       kh: "ប្លង់ទីកន្លែងរស់នៅបច្ចុប្បន្ន", en: "Home Address Map", hintKh: "ទំព័រ ៤", required: true },
+  { code: "AGREEMENT",      kh: "កិច្ចសន្យាស្ម័គ្រចិត្ត", en: "Voluntary Agreement", hintKh: "ទំព័រ ៥ (សិស្ស & អាណាព្យាបាល)", required: true },
+  { code: "FAMILY_BOOK",    kh: "សៀវភៅគ្រួសារ", en: "Family Book", hintKh: "៣ សន្លឹក", required: true },
+  { code: "BIRTH_CERT",     kh: "សំបុត្រកំណើត", en: "Birth Certificate", hintKh: "៣ សន្លឹក", required: true },
+  { code: "NATIONAL_ID",    kh: "អត្តសញ្ញាណប័ណ្ណ / អត្តសញ្ញាណបត្រ", en: "National ID Card", hintKh: "៣ សន្លឹក", required: true },
+  { code: "VACCINE_CARD",   kh: "កាតចាក់វ៉ាក់សាំង", en: "Vaccination Card", hintKh: "៣ សន្លឹក", required: true },
+  { code: "PHOTO_4X6",      kh: "រូបថត ៤×៦ (ពាក់អាវធំ និងក្រវ៉ាត់ក)", en: "4×6 Formal Photo", hintKh: "៥ សន្លឹក", required: true },
+  { code: "DIPLOMA",        kh: "សញ្ញាបត្របឋមភូមិ (ទី៩) ឬ ទុតិយភូមិ (ទី១២)", en: "Grade 9 / 12 Diploma", hintKh: "៣ សន្លឹក (បើមាន)", required: true },
+  { code: "OTHER",          kh: "ឯកសារផ្សេងៗទៀត", en: "Other Documents", hintKh: "មិនកំណត់ចំនួន", required: false }
+];
+
+function docCanEdit() {
+  return S.user && S.user.access && S.user.access.docs === "edit";
+}
+
+function docBadgeHtml(s) {
+  const std = Number(s && s.docStd) || 0;
+  const tot = Number(s && s.docTotal) || 0;
+  if (std >= 10) return '<span class="pill p-green" title="ឯកសារស្តង់ដារគ្រប់ (' + tot + ' Files)">📁 ' + std + '/10</span>';
+  if (tot > 0) return '<span class="pill p-blue" title="មាន ' + tot + ' Files">📁 ' + std + '/10</span>';
+  return '<span class="pill p-gray" title="មិនទាន់មានឯកសារ">📁 0/10</span>';
+}
+
+function syncStudentDocCountLocal(sid, summary) {
+  if (!sid || !summary) return;
+  const st = (S.students || []).find(function (x) { return String(x.id).toUpperCase() === String(sid).toUpperCase(); });
+  if (st) {
+    st.docStd = Number(summary.stdDone) || 0;
+    st.docTotal = Number(summary.totalFiles) || 0;
+  }
+  if (S.activeTab === "profile" && document.getElementById("profileList")) {
+    renderProfileList();
+  }
+}
+
+function openStudentDocsModal(sid) {
+  DOCS_UI.sid = sid;
+  DOCS_UI.data = null;
+  DOCS_UI.linkSlot = "";
+  const st = (S.students || []).find(function (x) { return String(x.id).toUpperCase() === String(sid).toUpperCase(); });
+  const titleName = st ? ((st.kh || st.en || sid) + " (" + sid + ")") : sid;
+  openModal("📁 ឯកសារសិស្ស — " + titleName, '<div class="empty">⏳ កំពុងទាញបញ្ជីឯកសារសិស្ស...</div>', '<button class="btn btn-gray" onclick="closeModal()">បិទ</button>');
+  loadStudentDocsData(sid);
+}
+
+function loadStudentDocsData(sid) {
+  google.script.run.withSuccessHandler(function (res) {
+    DOCS_UI.data = res;
+    syncStudentDocCountLocal(sid, res.summary);
+    renderStudentDocsModal();
+  }).withFailureHandler(function (e) {
+    document.getElementById("modalBody").innerHTML = '<div class="err-text">❌ ' + esc(e && e.message ? e.message : e) + '</div>';
+  }).apiListStudentDocs(S.pin, sid);
+}
+
+function setDocDefaultShareMode(val) {
+  DOCS_UI.shareMode = val === "Link_View" ? "Link_View" : "Private";
+  try { localStorage.setItem("db_doc_share_mode", DOCS_UI.shareMode); } catch (e) {}
+}
+
+function setDocDefaultVis(checked) {
+  DOCS_UI.visStudent = checked ? "Yes" : "No";
+}
+
+function docIconForMime(mime) {
+  const m = String(mime || "").toLowerCase();
+  if (m.indexOf("pdf") !== -1) return "📄";
+  if (m.indexOf("image/") === 0) return "🖼️";
+  if (m.indexOf("word") !== -1 || m.indexOf("document") !== -1) return "📝";
+  if (m.indexOf("excel") !== -1 || m.indexOf("sheet") !== -1) return "📊";
+  return "📎";
+}
+
+function renderStudentDocsModal() {
+  const d = DOCS_UI.data;
+  if (!d) return;
+  const st = d.student || {};
+  const sum = d.summary || { stdDone: 0, stdTotal: 10, totalFiles: 0 };
+  const pct = Math.min(100, Math.round((sum.stdDone / (sum.stdTotal || 10)) * 100));
+  const editable = docCanEdit();
+  const types = (d.docTypes && d.docTypes.length) ? d.docTypes : DOC_TYPES_FALLBACK;
+  const items = d.items || [];
+
+  const byType = {};
+  items.forEach(function (it) {
+    const k = it.docType || "OTHER";
+    if (!byType[k]) byType[k] = [];
+    byType[k].push(it);
+  });
+
+  let html =
+    '<div class="doc-top-bar">' +
+      '<div class="doc-prog-wrap">' +
+        '<div style="font-size:13.5px;font-weight:700;color:#1e3a8a">📊 ភាពគ្រប់គ្រាន់ឯកសារ៖ ' + sum.stdDone + ' / ' + sum.stdTotal + ' ប្រភេទ <span class="pill p-blue" style="margin-left:4px">' + sum.totalFiles + ' Files</span></div>' +
+        '<div class="doc-prog-track"><div class="doc-prog-fill" style="width:' + pct + '%"></div></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<button type="button" class="btn btn-blue btn-sm" onclick="openStudentDriveFolder(\'' + esc(st.id) + '\')">📂 បើក Folder Drive សិស្ស</button>' +
+        '<button type="button" class="btn btn-gray btn-sm" onclick="loadStudentDocsData(\'' + esc(st.id) + '\')">🔄 ទាញថ្មី</button>' +
+      '</div>' +
+    '</div>';
+
+  if (editable) {
+    html +=
+      '<div class="doc-policy-bar">' +
+        '<span style="font-weight:700;color:#1e3a8a">⚙️ ការកំណត់ពេល Upload ថ្មី៖</span>' +
+        '<label style="display:inline-flex;align-items:center;gap:5px;margin:0">សិទ្ធិ Drive៖ ' +
+          '<select onchange="setDocDefaultShareMode(this.value)">' +
+            '<option value="Private"' + (DOCS_UI.shareMode === "Private" ? " selected" : "") + '>🔒 Private — ជម្រើស A (សុវត្ថិភាពខ្ពស់)</option>' +
+            '<option value="Link_View"' + (DOCS_UI.shareMode === "Link_View" ? " selected" : "") + '>🔗 Link View — ជម្រើស B (បើកមើលបានភ្លាម)</option>' +
+          '</select>' +
+        '</label>' +
+        '<label style="display:inline-flex;align-items:center;gap:5px;margin:0;cursor:pointer">' +
+          '<input type="checkbox" style="width:auto;margin:0" ' + (DOCS_UI.visStudent === "Yes" ? "checked" : "") + ' onchange="setDocDefaultVis(this.checked)">' +
+          '<span>👨‍🎓 បង្ហាញឱ្យសិស្ស/អាណាព្យាបាល (Module 5)</span>' +
+        '</label>' +
+      '</div>' +
+      '<div id="docUploadProg" class="hidden" style="background:#fef3c7;border:1px solid #fcd34d;color:#92400e;border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:700;margin-bottom:10px"></div>';
+  }
+
+  
+  html += '<input type="file" id="docMultiPicker" class="hidden" multiple accept=".pdf,image/jpeg,image/png,image/webp,.doc,.docx,.xls,.xlsx" onchange="handleDocFilesPicked(this)">';
+
+  
+  types.filter(function (t) { return t.code !== "OTHER"; }).forEach(function (t, idx) {
+    const files = byType[t.code] || [];
+    const has = files.length > 0;
+    html +=
+      '<div class="doc-slot' + (has ? " has-file" : "") + '">' +
+        '<div class="doc-slot-hdr">' +
+          '<div>' +
+            '<div class="doc-slot-title">' + (has ? "✅" : "⬜") + ' ' + (idx + 1) + '. ' + esc(t.kh) + ' <span style="font-weight:500;color:#64748b;font-size:12px">(' + esc(t.en) + ')</span></div>' +
+            '<div class="doc-slot-sub">📌 ' + esc(t.hintKh) + (has ? (' • <b style="color:#166534">' + files.length + ' File</b>') : ' • មិនទាន់បានដាក់') + '</div>' +
+          '</div>' +
+          (editable
+            ? '<div class="doc-slot-btns">' +
+                '<button type="button" class="btn btn-teal btn-sm" onclick="triggerDocFileUpload(\'' + esc(t.code) + '\')">⬆️ Upload File</button>' +
+                '<button type="button" class="btn btn-gray btn-sm" onclick="toggleDocLinkBox(\'' + esc(t.code) + '\')">🔗 ដាក់ Link</button>' +
+              '</div>'
+            : '') +
+        '</div>' +
+        (DOCS_UI.linkSlot === t.code ? renderDocLinkInlineBox(t.code) : '') +
+        (has ? '<div class="doc-file-list">' + files.map(function (f) { return renderDocFileRow(f, editable); }).join("") + '</div>' : '') +
+      '</div>';
+  });
+
+  
+  const otherFiles = byType.OTHER || [];
+  html +=
+    '<div class="doc-slot' + (otherFiles.length ? " has-file" : "") + '" style="border-style:dashed">' +
+      '<div class="doc-slot-hdr">' +
+        '<div>' +
+          '<div class="doc-slot-title">📎 11. ឯកសារផ្សេងៗទៀត <span style="font-weight:500;color:#64748b;font-size:12px">(Other Documents — ' + otherFiles.length + ' Files)</span></div>' +
+          '<div class="doc-slot-sub">ឧ. ប័ណ្ណសមធម៌, លិខិតពេទ្យ, លិខិតផ្ទេរការសិក្សា, វិញ្ញាបនបត្រផ្សេងៗ...</div>' +
+        '</div>' +
+      '</div>' +
+      (editable
+        ? '<div class="doc-other-form">' +
+            '<div><label>ឈ្មោះឯកសារ *</label><input id="docOtherLabel" placeholder="ឧ. ប័ណ្ណសមធម៌ ឬ លិខិតបញ្ជាក់..."></div>' +
+            '<div><label>កំណត់ចំណាំ (ស្រេចចិត្ត)</label><input id="docOtherNote" placeholder="សម្គាល់បន្ថែម..."></div>' +
+            '<button type="button" class="btn btn-teal btn-sm" onclick="triggerOtherDocUpload()">⬆️ Upload File</button>' +
+            '<button type="button" class="btn btn-gray btn-sm" onclick="toggleDocLinkBox(\'OTHER\')">🔗 ដាក់ Link</button>' +
+          '</div>' +
+          (DOCS_UI.linkSlot === "OTHER" ? renderDocLinkInlineBox("OTHER") : '')
+        : '') +
+      (otherFiles.length ? '<div class="doc-file-list">' + otherFiles.map(function (f) { return renderDocFileRow(f, editable); }).join("") + '</div>' : '') +
+    '</div>';
+
+  const foot =
+    '<button type="button" class="btn btn-blue" onclick="viewProfile(\'' + esc(st.id) + '\')">👤 មើលប្រវត្តិសិស្ស</button>' +
+    '<button type="button" class="btn btn-gray" onclick="closeModal()">បិទ</button>';
+
+  openModal("📁 ឯកសារសិស្ស — " + (st.kh || st.en || st.id) + " (" + st.id + ")", html, foot);
+}
+
+function renderDocLinkInlineBox(code) {
+  return '<div class="doc-link-pop">' +
+    (code === "OTHER" ? '<input id="docLinkLabel" placeholder="ឈ្មោះឯកសារផ្សេងៗ * (ឧ. ប័ណ្ណសមធម៌...)">' : '') +
+    '<input id="docLinkUrl" placeholder="បិទភ្ជាប់ Google Drive Link (https://drive.google.com/file/d/...)">' +
+    '<input id="docLinkNote" placeholder="កំណត់ចំណាំ (ស្រេចចិត្ត)...">' +
+    '<div style="display:flex;gap:6px;justify-content:flex-end">' +
+      '<button type="button" class="btn btn-gray btn-sm" onclick="DOCS_UI.linkSlot=\'\';renderStudentDocsModal()">បោះបង់</button>' +
+      '<button type="button" class="btn btn-green btn-sm" onclick="submitDocLink(\'' + esc(code) + '\')">💾 រក្សាទុក Link</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function renderDocFileRow(f, editable) {
+  const isPriv = f.shareMode !== "Link_View";
+  const visYes = f.visibleToStudent !== "No";
+  const sizeTxt = f.sizeKb ? (f.sizeKb >= 1024 ? ((f.sizeKb / 1024).toFixed(1) + " MB") : (f.sizeKb + " KB")) : "Link";
+  const subLabel = f.docType === "OTHER" ? ('<span class="pill p-blue" style="margin-right:4px">' + esc(f.docLabel) + '</span>') : "";
+
+  const shareChip = editable
+    ? '<button type="button" class="doc-chip-btn ' + (isPriv ? "priv" : "linkv") + '" title="ចុចដើម្បីប្ដូររវាង ជម្រើស A (Private) និង ជម្រើស B (Link View)" onclick="toggleDocShareMode(\'' + esc(f.docId) + '\',\'' + (isPriv ? "Link_View" : "Private") + '\')">' + (isPriv ? "🔒 Private" : "🔗 Link View") + '</button>'
+    : '<span class="doc-chip-btn ' + (isPriv ? "priv" : "linkv") + '">' + (isPriv ? "🔒 Private" : "🔗 Link View") + '</span>';
+
+  const visChip = editable
+    ? '<button type="button" class="doc-chip-btn ' + (visYes ? "vis-yes" : "vis-no") + '" title="ចុចដើម្បីបើក/បិទការបង្ហាញក្នុង Module 5 (សិស្ស & អាណាព្យាបាល)" onclick="toggleDocVisibility(\'' + esc(f.docId) + '\',\'' + (visYes ? "No" : "Yes") + '\')">' + (visYes ? "👨‍🎓 Mod5: បង្ហាញ" : "🚫 Mod5: លាក់") + '</button>'
+    : '';
+
+  return '<div class="doc-file-row">' +
+    '<div class="doc-file-info">' +
+      '<div class="doc-file-name">' + docIconForMime(f.mimeType) + ' ' + subLabel + esc(f.fileName || f.docLabel) + '</div>' +
+      '<div class="doc-file-meta">' + esc(sizeTxt) + ' • ' + esc(String(f.uploadedAt || "").slice(0, 16)) + (f.uploadedBy ? (' • 👤 ' + esc(f.uploadedBy)) : '') + (f.notes ? (' • 📝 ' + esc(f.notes)) : '') + '</div>' +
+    '</div>' +
+    '<div class="doc-file-acts">' +
+      shareChip + visChip +
+      '<button type="button" class="btn btn-blue btn-sm" onclick="openDocView(\'' + esc(f.docId) + '\')">👁️ មើល</button>' +
+      (editable ? '<button type="button" class="btn btn-red btn-sm" onclick="confirmDeleteDoc(\'' + esc(f.docId) + '\')">🗑️</button>' : '') +
+    '</div>' +
+  '</div>';
+}
+
+function openStudentDriveFolder(sid) {
+  if (DOCS_UI.data && DOCS_UI.data.folderUrl) {
+    window.open(DOCS_UI.data.folderUrl, "_blank", "noopener");
+    return;
+  }
+  toast("⏳ កំពុងបង្កើត/បើក Folder សិស្សក្នុង Google Drive...");
+  google.script.run.withSuccessHandler(function (res) {
+    if (DOCS_UI.data && res && res.folderUrl) DOCS_UI.data.folderUrl = res.folderUrl;
+    if (res && res.folderUrl) window.open(res.folderUrl, "_blank", "noopener");
+  }).withFailureHandler(onFail).apiEnsureStudentFolder(S.pin, sid);
+}
+
+function toggleDocLinkBox(code) {
+  DOCS_UI.linkSlot = (DOCS_UI.linkSlot === code) ? "" : code;
+  renderStudentDocsModal();
+}
+
+function docTypeLabelByCode(code) {
+  const list = (DOCS_UI.data && DOCS_UI.data.docTypes) || DOC_TYPES_FALLBACK;
+  const hit = list.find(function (t) { return t.code === code; });
+  return hit ? hit.kh : code;
+}
+
+function submitDocLink(code) {
+  const urlEl = document.getElementById("docLinkUrl");
+  const noteEl = document.getElementById("docLinkNote");
+  const lblEl = document.getElementById("docLinkLabel") || document.getElementById("docOtherLabel");
+  const url = urlEl ? urlEl.value.trim() : "";
+  const note = noteEl ? noteEl.value.trim() : "";
+  const label = code === "OTHER" ? (lblEl ? lblEl.value.trim() : "") : docTypeLabelByCode(code);
+  if (code === "OTHER" && !label) { toast("⚠️ សូមវាយឈ្មោះឯកសារផ្សេងៗជាមុនសិន!"); return; }
+  if (!url) { toast("⚠️ សូមបិទភ្ជាប់ Link Google Drive!"); return; }
+
+  google.script.run.withSuccessHandler(function (res) {
+    DOCS_UI.data = res;
+    DOCS_UI.linkSlot = "";
+    syncStudentDocCountLocal(DOCS_UI.sid, res.summary);
+    toast(res.message || "🔗 បានភ្ជាប់ Link រួចរាល់!");
+    renderStudentDocsModal();
+  }).withFailureHandler(onFail).apiAddStudentDocLink(S.pin, {
+    studentId: DOCS_UI.sid,
+    docType: code,
+    docLabel: label,
+    driveUrl: url,
+    shareMode: DOCS_UI.shareMode,
+    visibleToStudent: DOCS_UI.visStudent,
+    notes: note
+  });
+}
+
+let _PENDING_DOC_TARGET = null;
+function triggerDocFileUpload(code) {
+  if (DOCS_UI.busy) { toast("⏳ កំពុង Upload ឯកសារ — សូមរង់ចាំបន្តិច!"); return; }
+  _PENDING_DOC_TARGET = { code: code, label: docTypeLabelByCode(code), notes: "" };
+  const inp = document.getElementById("docMultiPicker");
+  if (inp) { inp.value = ""; inp.click(); }
+}
+
+function triggerOtherDocUpload() {
+  if (DOCS_UI.busy) { toast("⏳ កំពុង Upload ឯកសារ — សូមរង់ចាំបន្តិច!"); return; }
+  const lbl = (document.getElementById("docOtherLabel") || {}).value || "";
+  const note = (document.getElementById("docOtherNote") || {}).value || "";
+  if (!lbl.trim()) {
+    toast("⚠️ សូមវាយឈ្មោះឯកសារផ្សេងៗជាមុនសិន!");
+    const el = document.getElementById("docOtherLabel");
+    if (el) el.focus();
+    return;
+  }
+  _PENDING_DOC_TARGET = { code: "OTHER", label: lbl.trim(), notes: note.trim() };
+  const inp = document.getElementById("docMultiPicker");
+  if (inp) { inp.value = ""; inp.click(); }
+}
+
+function prepareDocFileForUpload(file) {
+  return new Promise(function (resolve, reject) {
+    const mime = String(file.type || "").toLowerCase();
+    
+    if (/^image\/(jpeg|jpg|png|webp)$/.test(mime) && file.size > 1100000) {
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 2000;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          const ctx = cv.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = cv.toDataURL("image/jpeg", 0.85);
+          resolve({ fileName: file.name.replace(/\.(png|webp)$/i, ".jpg"), mimeType: "image/jpeg", base64: dataUrl.split(",")[1] });
+        };
+        img.onerror = function () { reject(new Error("មិនអាចអានរូបភាព " + file.name)); };
+        img.src = ev.target.result;
+      };
+      reader.onerror = function () { reject(new Error("មិនអាចអាន File " + file.name)); };
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    if (file.size > 12 * 1024 * 1024) {
+      reject(new Error("ឯកសារ «" + file.name + "» ធំជាង 12 MB! សូមប្រើ «🔗 ដាក់ Link» ជំនួស។"));
+      return;
+    }
+    const r = new FileReader();
+    r.onload = function () {
+      const b64 = String(r.result || "").split(",")[1] || "";
+      let resolvedMime = mime;
+      if (!resolvedMime) {
+        if (/\.pdf$/i.test(file.name)) resolvedMime = "application/pdf";
+        else if (/\.docx$/i.test(file.name)) resolvedMime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        else if (/\.doc$/i.test(file.name)) resolvedMime = "application/msword";
+        else if (/\.xlsx$/i.test(file.name)) resolvedMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        else if (/\.xls$/i.test(file.name)) resolvedMime = "application/vnd.ms-excel";
+      }
+      resolve({ fileName: file.name, mimeType: resolvedMime, base64: b64 });
+    };
+    r.onerror = function () { reject(new Error("មិនអាចអាន File " + file.name)); };
+    r.readAsDataURL(file);
+  });
+}
+
+async function handleDocFilesPicked(input) {
+  const files = input && input.files ? Array.prototype.slice.call(input.files) : [];
+  if (!files.length || !_PENDING_DOC_TARGET) return;
+  const target = _PENDING_DOC_TARGET;
+  DOCS_UI.busy = true;
+  const prog = document.getElementById("docUploadProg");
+  if (prog) prog.classList.remove("hidden");
+
+  let okCount = 0;
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (prog) prog.textContent = "⏳ កំពុង Upload (" + (i + 1) + "/" + files.length + ")៖ " + f.name + " ទៅ Google Drive...";
+      const prepped = await prepareDocFileForUpload(f);
+      const res = await new Promise(function (resolve, reject) {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).apiUploadStudentDoc(S.pin, {
+          studentId: DOCS_UI.sid,
+          docType: target.code,
+          docLabel: target.label,
+          fileName: prepped.fileName,
+          mimeType: prepped.mimeType,
+          base64: prepped.base64,
+          shareMode: DOCS_UI.shareMode,
+          visibleToStudent: DOCS_UI.visStudent,
+          notes: target.notes
+        });
+      });
+      DOCS_UI.data = res;
+      syncStudentDocCountLocal(DOCS_UI.sid, res.summary);
+      okCount++;
+    }
+    toast("✅ បាន Upload ឯកសារចំនួន " + okCount + " File ទៅ Google Drive រួចរាល់!", 4500);
+  } catch (err) {
+    onFail(err);
+  } finally {
+    DOCS_UI.busy = false;
+    _PENDING_DOC_TARGET = null;
+    renderStudentDocsModal();
+  }
+}
+
+function toggleDocShareMode(docId, nextMode) {
+  google.script.run.withSuccessHandler(function (res) {
+    DOCS_UI.data = res;
+    toast(nextMode === "Link_View" ? "🔗 បានប្ដូរទៅ Link View (Anyone with link)" : "🔒 បានប្ដូរទៅ Private (សុវត្ថិភាពខ្ពស់)");
+    renderStudentDocsModal();
+  }).withFailureHandler(onFail).apiUpdateStudentDoc(S.pin, docId, { shareMode: nextMode });
+}
+
+function toggleDocVisibility(docId, nextVis) {
+  google.script.run.withSuccessHandler(function (res) {
+    DOCS_UI.data = res;
+    toast(nextVis === "Yes" ? "👨‍🎓 សិស្ស/អាណាព្យាបាលអាចមើលឯកសារនេះក្នុង Module 5 បាន!" : "🚫 បានលាក់ឯកសារនេះពី Module 5 (តែបុគ្គលិកមើលបាន)");
+    renderStudentDocsModal();
+  }).withFailureHandler(onFail).apiUpdateStudentDoc(S.pin, docId, { visibleToStudent: nextVis });
+}
+
+function confirmDeleteDoc(docId) {
+  const f = DOCS_UI.data && (DOCS_UI.data.items || []).find(function (x) { return x.docId === docId; });
+  const fileName = (f && (f.fileName || f.docLabel)) || docId;
+  if (!confirm("⚠️ តើអ្នកពិតជាចង់លុបឯកសារ «" + fileName + "» មែនទេ?\n(File នឹងត្រូវផ្លាស់ទីទៅ Google Drive Trash)")) return;
+  google.script.run.withSuccessHandler(function (res) {
+    DOCS_UI.data = res;
+    syncStudentDocCountLocal(DOCS_UI.sid, res.summary);
+    toast(res.message || "🗑️ បានលុបឯកសាររួចរាល់!");
+    renderStudentDocsModal();
+  }).withFailureHandler(onFail).apiDeleteStudentDoc(S.pin, docId);
+}
+
+function openDocView(docId) {
+  const f = DOCS_UI.data && (DOCS_UI.data.items || []).find(function (x) { return x.docId === docId; });
+  if (!f) return;
+  
+  if (f.shareMode === "Link_View" && f.driveUrl) {
+    window.open(f.driveUrl, "_blank", "noopener");
+    return;
+  }
+  
+  showDocPreviewOverlay(f.fileName || f.docLabel, '<div class="empty">🔐 កំពុងទាញឯកសារ Private ដោយសុវត្ថិភាព...</div>', f.driveUrl, "");
+  google.script.run.withSuccessHandler(function (res) {
+    renderSecureDocPreview(res);
+  }).withFailureHandler(function (err) {
+    const body = document.getElementById("docPrevBody");
+    if (body) {
+      body.innerHTML = '<div class="err-text" style="padding:20px">❌ ' + esc(err && err.message ? err.message : err) + '</div>' +
+        (f.driveUrl ? '<a class="btn btn-blue" style="text-decoration:none" href="' + esc(f.driveUrl) + '" target="_blank" rel="noopener">📂 សាកល្បងបើកក្នុង Google Drive</a>' : '');
+    }
+  }).apiGetStudentDocPreview(S.pin, docId);
+}
+
+function base64ToBlobUrl(b64, mime) {
+  const bin = atob(b64);
+  const len = bin.length;
+  const arr = new Uint8Array(len);
+  for (let i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([arr], { type: mime || "application/octet-stream" }));
+}
+
+function renderSecureDocPreview(res) {
+  if (DOCS_UI.previewBlobUrl) {
+    try { URL.revokeObjectURL(DOCS_UI.previewBlobUrl); } catch (e) {}
+    DOCS_UI.previewBlobUrl = "";
+  }
+  const blobUrl = base64ToBlobUrl(res.base64, res.mimeType);
+  DOCS_UI.previewBlobUrl = blobUrl;
+  const mime = String(res.mimeType || "").toLowerCase();
+  let inner = "";
+  if (mime.indexOf("image/") === 0) {
+    inner = '<img src="' + blobUrl + '" alt="' + esc(res.fileName) + '">';
+  } else if (mime.indexOf("pdf") !== -1) {
+    inner = '<iframe src="' + blobUrl + '"></iframe>';
+  } else {
+    inner = '<div style="padding:28px"><div style="font-size:44px;margin-bottom:8px">📎</div>' +
+      '<div style="font-weight:700;margin-bottom:8px">' + esc(res.fileName) + ' (' + res.sizeKb + ' KB)</div>' +
+      '<div style="font-size:13px;color:#475569;margin-bottom:14px">ឯកសារប្រភេទនេះសូមចុច «📥 ទាញយក» ដើម្បីបើកមើល។</div>' +
+      '<a class="btn btn-green" style="text-decoration:none" href="' + blobUrl + '" download="' + esc(res.fileName) + '">📥 ទាញយកឯកសារ</a></div>';
+  }
+  showDocPreviewOverlay(res.fileName, inner, res.driveUrl, blobUrl);
+}
+
+function showDocPreviewOverlay(title, bodyHtml, driveUrl, downloadBlobUrl) {
+  let bg = document.getElementById("docPrevBg");
+  if (!bg) {
+    bg = document.createElement("div");
+    bg.id = "docPrevBg";
+    bg.className = "doc-prev-bg";
+    bg.onclick = function (e) { if (e.target === bg) closeDocPreviewOverlay(); };
+    document.body.appendChild(bg);
+  }
+  bg.innerHTML =
+    '<div class="doc-prev-card">' +
+      '<div class="doc-prev-hdr">' +
+        '<div style="font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🔐 ' + esc(title) + '</div>' +
+        '<div style="display:flex;gap:6px;flex-shrink:0">' +
+          (downloadBlobUrl ? '<a class="btn btn-green btn-sm" style="text-decoration:none" href="' + downloadBlobUrl + '" download="' + esc(title) + '">📥 ទាញយក</a>' : '') +
+          (driveUrl ? '<a class="btn btn-blue btn-sm" style="text-decoration:none" href="' + esc(driveUrl) + '" target="_blank" rel="noopener">📂 Drive</a>' : '') +
+          '<button type="button" class="btn btn-gray btn-sm" onclick="closeDocPreviewOverlay()">✕ បិទ</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="docPrevBody" class="doc-prev-body">' + bodyHtml + '</div>' +
+    '</div>';
+}
+
+function closeDocPreviewOverlay() {
+  if (DOCS_UI.previewBlobUrl) {
+    try { URL.revokeObjectURL(DOCS_UI.previewBlobUrl); } catch (e) {}
+    DOCS_UI.previewBlobUrl = "";
+  }
+  const bg = document.getElementById("docPrevBg");
+  if (bg) bg.remove();
 }
 </script></body>
 </html>
