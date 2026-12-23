@@ -104,13 +104,18 @@
                                                                                                                                                                     .p-gray { background: #e2e8f0; color: #334155; }
 
                                                                                                                                                                        
-                                                                                                                                                                        .doc-layout { display: grid; grid-template-columns: 350px 1fr; gap: 14px; align-items: start; }
-                                                                                                                                                                          @media (max-width: 960px) { .doc-layout { grid-template-columns: 1fr; } }
+                                                                                                                                                                        .doc-layout { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 14px; align-items: start; }
+                                                                                                                                                                        .doc-layout > * { min-width: 0; }
+                                                                                                                                                                          @media (max-width: 960px) { .doc-layout { grid-template-columns: minmax(0, 1fr); } }
                                                                                                                                                                             .stu-pick-list { max-height: 310px; overflow-y: auto; border: 1px solid var(--bd); border-radius: 8px; padding: 6px; background: #f8fafc; }
                                                                                                                                                                               .stu-pick-row { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 6px; font-size: 12.5px; cursor: pointer; }
                                                                                                                                                                                 .stu-pick-row:hover { background: #e2e8f0; }
-                                                                                                                                                                                  .preview-stage { background: #cbd5e1; border-radius: 12px; padding: 18px; min-height: 460px; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 18px; }
-                                                                                                                                                                                    .preview-sheet { background: #fff; box-shadow: 0 8px 28px rgba(15,23,42,.22); transform-origin: top center; }
+                                                                                                                                                                                  .preview-fit-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 10px; background: #e2e8f0; border-radius: 12px 12px 0 0; border-bottom: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; color: #334155; }
+                                                                                                                                                                                  .preview-fit-bar + .preview-stage { border-radius: 0 0 12px 12px; }
+                                                                                                                                                                                  .preview-stage { background: #cbd5e1; border-radius: 12px; padding: 18px; min-height: 460px; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 18px; width: 100%; max-width: 100%; }
+                                                                                                                                                                                    .preview-sheet { background: #fff; box-shadow: 0 8px 28px rgba(15,23,42,.22); transform-origin: top left; }
+                                                                                                                                                                                    .doc-fit-shell { overflow: hidden; flex-shrink: 0; margin: 0 auto; position: relative; }
+                                                                                                                                                                                    @media (max-width: 680px) { .preview-stage { padding: 10px 6px; min-height: 260px; gap: 12px; } }
 
                                                                                                                                                                                        
                                                                                                                                                                                         .sdf-cell { min-width: 24px; text-align: center; font-weight: 700; font-size: 11.5px; }
@@ -1220,6 +1225,13 @@ function exportSDF3Excel() {
   '<label style="font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px;margin-left:4px;cursor:pointer"><input type="checkbox" id="chkHideBg" ' + (DOC.hideBg ? 'checked' : '') + ' onchange="DOC.hideBg=this.checked;repaintPreviewIfLoaded()"> 🖼️ លាក់ផ្ទៃ Background (ព្រីនលើក្រដាសមានស៊ុមស្រាប់)</label>' +
   '<button class="btn btn-amber btn-sm" style="margin-left:auto" onclick="resetDocLiveEdit()">↩️ ត្រឡប់ទម្រង់ដើម</button>' +
   '</div>' +
+  '<div id="previewFitBar" class="preview-fit-bar hidden">' +
+  '<span id="previewFitInfo">📱 Auto-Fit ជាមួយអេក្រង់</span>' +
+  '<div style="display:flex;gap:5px;flex-wrap:wrap">' +
+  '<button type="button" class="btn btn-sm btn-primary" id="btnDocFitAuto" onclick="setDocPreviewFitMode(true)">📱 Auto-Fit</button>' +
+  '<button type="button" class="btn btn-sm btn-gray" id="btnDocFitFull" onclick="setDocPreviewFitMode(false)">🔍 100%</button>' +
+  '</div>' +
+  '</div>' +
   '<div id="previewStage" class="preview-stage">' +
   '<div style="background:#fff;padding:28px 24px;border-radius:12px;text-align:center;max-width:460px">' +
   '<div style="font-size:40px;margin-bottom:8px">🖨️</div>' +
@@ -1320,6 +1332,111 @@ function exportSDF3Excel() {
     const bar = document.getElementById("liveEditBar");
     if (bar) bar.classList.toggle("hidden", !(P.data && P.data.user && P.data.user.canIssueDocs));
     applyLiveEditState();
+    scheduleDocPreviewAutoFit();
+    }
+
+    function setDocPreviewFitMode(autoFit) {
+    DOC.autoFit = !!autoFit;
+    applyDocPreviewAutoFit();
+    }
+
+    function unwrapDocFitShells(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll(".doc-fit-shell").forEach(sh => {
+      while (sh.firstChild) {
+        const ch = sh.firstChild;
+        if (ch.style) {
+          ch.style.transform = "";
+          ch.style.transformOrigin = "";
+          ch.style.margin = "";
+        }
+        sh.parentNode.insertBefore(ch, sh);
+      }
+      sh.remove();
+    });
+    }
+
+    function applyDocPreviewAutoFit() {
+    const stage = document.getElementById("previewStage");
+    const fitBar = document.getElementById("previewFitBar");
+    const fitInfo = document.getElementById("previewFitInfo");
+    const btnAuto = document.getElementById("btnDocFitAuto");
+    const btnFull = document.getElementById("btnDocFitFull");
+    if (!stage) return;
+
+    unwrapDocFitShells(stage);
+    const targets = Array.from(stage.children).filter(el =>
+      el.classList && (el.classList.contains("doc-page") || el.classList.contains("pvc-preview-wrap"))
+    );
+    if (!targets.length) {
+      if (fitBar) fitBar.classList.add("hidden");
+      return;
+    }
+
+    if (fitBar) fitBar.classList.remove("hidden");
+    const autoOn = DOC.autoFit !== false;
+    if (btnAuto) btnAuto.className = "btn btn-sm " + (autoOn ? "btn-primary" : "btn-gray");
+    if (btnFull) btnFull.className = "btn btn-sm " + (!autoOn ? "btn-primary" : "btn-gray");
+
+    const pad = window.innerWidth <= 680 ? 14 : 36;
+    const availW = Math.max(220, stage.clientWidth - pad);
+    let minScale = 1;
+
+    targets.forEach(node => {
+      node.style.transform = "";
+      node.style.transformOrigin = "";
+      node.style.margin = "";
+      if (!autoOn) return;
+
+      const rect = node.getBoundingClientRect();
+      const natW = Math.max(node.offsetWidth || 0, Math.round(rect.width || 0));
+      const natH = Math.max(node.offsetHeight || 0, Math.round(rect.height || 0));
+      if (!natW || !natH || natW <= availW) return;
+
+      const scale = Math.max(0.2, Math.min(1, availW / natW));
+      if (scale < minScale) minScale = scale;
+
+      const shell = document.createElement("div");
+      shell.className = "doc-fit-shell";
+      shell.style.width = Math.ceil(natW * scale) + "px";
+      shell.style.height = Math.ceil(natH * scale) + "px";
+      node.parentNode.insertBefore(shell, node);
+      shell.appendChild(node);
+
+      node.style.transformOrigin = "top left";
+      node.style.transform = "scale(" + scale.toFixed(4) + ")";
+      node.style.margin = "0";
+    });
+
+    if (fitInfo) {
+      const pct = Math.round(minScale * 100);
+      fitInfo.textContent = autoOn
+        ? (pct < 100 ? ("📱 Auto-Fit អេក្រង់៖ " + pct + "% (ព្រីនចេញទំហំ A4 ពេញ 100%)") : "✅ បង្ហាញទំហំពេញ 100% សមនឹងអេក្រង់")
+        : "🔍 ទំហំដើម 100% (អូសឆ្វេង-ស្ដាំដើម្បីមើល)";
+    }
+    }
+
+    function scheduleDocPreviewAutoFit() {
+    requestAnimationFrame(() => {
+      applyDocPreviewAutoFit();
+      setTimeout(applyDocPreviewAutoFit, 260);
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { setTimeout(applyDocPreviewAutoFit, 80); }).catch(() => {});
+    }
+    }
+
+    if (!window._docFitResizeBound) {
+    window._docFitResizeBound = true;
+    let _fitTm = null;
+    const onFitResize = () => {
+      clearTimeout(_fitTm);
+      _fitTm = setTimeout(() => {
+        if (document.getElementById("previewStage")) applyDocPreviewAutoFit();
+      }, 140);
+    };
+    window.addEventListener("resize", onFitResize);
+    window.addEventListener("orientationchange", onFitResize);
     }
 
     function toggleLiveEdit() {
@@ -1359,6 +1476,7 @@ function exportSDF3Excel() {
     const stage = document.getElementById("previewStage");
     if (!stage || !stage.querySelector(".doc-page")) return fallbackHtml;
     const clone = stage.cloneNode(true);
+    unwrapDocFitShells(clone);
     clone.querySelectorAll(".pvc-preview-badge").forEach(b => b.remove());
     clone.querySelectorAll(".pvc-preview-card").forEach(c => { c.classList.remove("pvc-preview-card"); c.style.zoom = ""; });
     clone.querySelectorAll(".pvc-preview-wrap").forEach(w => {
@@ -1368,6 +1486,9 @@ function exportSDF3Excel() {
     clone.querySelectorAll(".doc-page").forEach(pg => {
     pg.removeAttribute("contenteditable");
     pg.style.outline = "none";
+    pg.style.transform = "";
+    pg.style.transformOrigin = "";
+    pg.style.margin = "";
     });
     return clone.innerHTML;
     }
@@ -1430,21 +1551,32 @@ function printCurrentDoc() {
   if (!win) { toast("⚠️ សូមអនុញ្ញាត Pop-up ក្នុង Browser ដើម្បីបើកផ្ទាំងបោះពុម្ព!"); return; }
   const pageRule = extraCss || ("@page{size:A4 " + (orientation || "portrait") + ";margin:6mm}");
   win.document.write(
-  '<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><title>' + esc(title) + '</title>' +
+  '<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>' + esc(title) + '</title>' +
   '<link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Kantumruy+Pro:wght@400;600;700&family=Moul&family=Noto+Sans+Khmer:wght@400;600;700&family=Siemreap&display=swap" rel="stylesheet">' +
   '<style>' +
   '* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
-  'body { margin: 0; background: #cbd5e1; }' +
-  '.pbar { position: sticky; top: 0; z-index: 99; background: #0f172a; color: #fff; padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; font-family: "Noto Sans Khmer", sans-serif; }' +
-  '.pbtn { background: #16a34a; color: #fff; border: none; padding: 9px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px; font-family: inherit; }' +
-  '.pwrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 14px; }' +
+  'html, body { margin: 0; background: #cbd5e1; max-width: 100%; }' +
+  '.pbar { position: sticky; top: 0; z-index: 99; background: #0f172a; color: #fff; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; font-family: "Noto Sans Khmer", sans-serif; font-size: 13px; }' +
+  '.pbar-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }' +
+  '.pbtn { background: #16a34a; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; font-family: inherit; }' +
+  '.pbtn-fit { background: #334155; color: #fff; border: 1px solid #475569; padding: 8px 11px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 12.5px; font-family: inherit; }' +
+  '.pwrap { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px 8px; }' +
+  '.pfit-shell { overflow: hidden; flex-shrink: 0; margin: 0 auto; }' +
   '.doc-page { box-shadow: 0 6px 24px rgba(0,0,0,.25); }' +
   pageRule +
-  '@media print { body { background: #fff; } .pbar { display: none !important; } .pwrap { padding: 0; gap: 0; display: block; } .doc-page { box-shadow: none !important; margin: 0 !important; } .doc-page:last-child { page-break-after: auto !important; } }' +
+  '@media print { body { background: #fff; } .pbar { display: none !important; } .pwrap { padding: 0 !important; gap: 0 !important; display: block !important; } .pfit-shell { width: auto !important; height: auto !important; overflow: visible !important; margin: 0 !important; } .pfit-shell > * { transform: none !important; margin: 0 !important; } .doc-page { box-shadow: none !important; margin: 0 !important; } .doc-page:last-child { page-break-after: auto !important; } }' +
   '</style></head><body>' +
-  '<div class="pbar"><span>🖨️ <b>' + esc(title) + '</b> — ជ្រើស Save as PDF ឬម៉ាស៊ីនព្រីន (សូមធីក Background graphics!)</span><button class="pbtn" onclick="window.print()">🖨️ បោះពុម្ព / Save PDF ឥឡូវនេះ</button></div>' +
-  '<div class="pwrap">' + bodyHtml + '</div>' +
-  '<script>window.onload=function(){setTimeout(function(){window.print();},650);};<\/script>' +
+  '<div class="pbar"><span>🖨️ <b>' + esc(title) + '</b> — ជ្រើស Save as PDF ឬម៉ាស៊ីនព្រីន</span><div class="pbar-acts"><button type="button" class="pbtn-fit" id="btnToggleFit" onclick="togglePopupFit()">📱 Auto-Fit</button><button type="button" class="pbtn" onclick="window.print()">🖨️ បោះពុម្ព / Save PDF</button></div></div>' +
+  '<div class="pwrap" id="pwrap">' + bodyHtml + '</div>' +
+  '<script>' +
+  'var _pFit=true;' +
+  'function unwrapFit(){document.querySelectorAll(".pfit-shell").forEach(function(s){while(s.firstChild){var c=s.firstChild;if(c.style){c.style.transform="";c.style.transformOrigin="";c.style.margin="";}s.parentNode.insertBefore(c,s);}s.remove();});}' +
+  'function applyPopupFit(){unwrapFit();var w=document.getElementById("pwrap");var b=document.getElementById("btnToggleFit");if(!w)return;if(!_pFit){if(b)b.textContent="🔍 100%";return;}var avail=Math.max(220,window.innerWidth-16);var pages=w.querySelectorAll(":scope > .doc-page");var targets=pages.length?Array.prototype.slice.call(pages):Array.prototype.slice.call(w.children);var minS=1;targets.forEach(function(el){if(el.tagName==="STYLE"||el.tagName==="SCRIPT")return;var r=el.getBoundingClientRect();var nw=Math.max(el.offsetWidth||0,Math.round(r.width||0));var nh=Math.max(el.offsetHeight||0,Math.round(r.height||0));if(!nw||!nh||nw<=avail)return;var sc=Math.max(0.2,Math.min(1,avail/nw));if(sc<minS)minS=sc;var sh=document.createElement("div");sh.className="pfit-shell";sh.style.width=Math.ceil(nw*sc)+"px";sh.style.height=Math.ceil(nh*sc)+"px";el.parentNode.insertBefore(sh,el);sh.appendChild(el);el.style.transformOrigin="top left";el.style.transform="scale("+sc.toFixed(4)+")";el.style.margin="0";});if(b)b.textContent=minS<1?("📱 Fit "+Math.round(minS*100)+"%"):"✅ 100%";}' +
+  'function togglePopupFit(){_pFit=!_pFit;applyPopupFit();}' +
+  'window.addEventListener("resize",applyPopupFit);window.addEventListener("orientationchange",function(){setTimeout(applyPopupFit,150);});' +
+  'window.addEventListener("beforeprint",unwrapFit);window.addEventListener("afterprint",function(){setTimeout(applyPopupFit,120);});' +
+  'window.onload=function(){applyPopupFit();setTimeout(applyPopupFit,250);setTimeout(function(){window.print();},700);};' +
+  '<\/script>' +
   '</body></html>'
   );
   win.document.close();
@@ -1537,6 +1669,7 @@ function uint8ToB64(bytes) {
 function prepareHtmlForDrivePdf(rawHtml) {
   const host = document.createElement("div");
   host.innerHTML = String(rawHtml || "");
+  if (typeof unwrapDocFitShells === "function") unwrapDocFitShells(host);
   host.querySelectorAll(".pvc-preview-badge").forEach(b => b.remove());
   host.querySelectorAll(".pvc-preview-card").forEach(c => { c.classList.remove("pvc-preview-card"); c.style.zoom = ""; });
   host.querySelectorAll("[data-qr-url]").forEach(box => {
