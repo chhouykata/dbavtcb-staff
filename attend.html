@@ -196,9 +196,24 @@
 
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 6px;
       margin-top: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .summary-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .sum-box.sum-scan {
+      background: #f0fdfa;
+      border-color: #99f6e4;
+    }
+
+    .c-teal {
+      color: #0f766e;
     }
 
     .sum-box {
@@ -1113,6 +1128,10 @@
         <button class="btn-refresh" onclick="loadAttendance()">🔄 ទាញថ្មី</button>
       </div>
       <div class="summary-grid">
+        <div class="sum-box sum-scan">
+          <div id="sumScanned" class="sum-num c-teal">0</div>
+          <div class="sum-lbl">👆 ស្កេនសរុប</div>
+        </div>
         <div class="sum-box">
           <div id="sumOk" class="sum-num c-green">0</div>
           <div class="sum-lbl">✓ វត្តមាន</div>
@@ -1923,13 +1942,16 @@ function addIsoDays(iso, days) {
                                                                                                                                                                                                                                                                                                                                     );
                                                                                                                                                                                                                                                                                                                                     }
                                                                                                                                                                                                                                                                                                                                     function updateSummary() {
-let ok = 0, l = 0, a = 0, p = 0, skip = 0;
+let ok = 0, l = 0, a = 0, p = 0, skip = 0, scanned = 0;
 studentRows.forEach(s => {
+if (String(s.scanTime || "").trim() !== "") scanned++;
 if (s.teacherStatus === "✓") ok++;
 else if (s.teacherStatus === "L") l++;
 else if (s.teacherStatus === "A") { a++; if (s.scanTime) skip++; }
 else if (s.teacherStatus === "P") p++;
 });
+const sumScanEl = document.getElementById("sumScanned");
+if (sumScanEl) sumScanEl.innerHTML = scanned + '<span style="font-size:11.5px;color:#64748b;font-weight:600">/' + studentRows.length + '</span>';
 document.getElementById("sumOk").textContent = ok;
 document.getElementById("sumL").textContent = l;
 document.getElementById("sumA").textContent = a;
