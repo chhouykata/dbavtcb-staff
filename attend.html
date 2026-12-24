@@ -1004,6 +1004,22 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .top-act-btns { display: flex; gap: 6px; flex-wrap: wrap; align-items: stretch; }
+    .btn-manual { background: #2563eb; color: #fff; border: none; border-radius: 10px; padding: 9px 12px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .btn-manual-mini { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 8px; padding: 5px 8px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    .stu-head-btns { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+    .man-slot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .man-slot-btn { border: 1.5px solid #cbd5e1; background: #fff; color: #334155; border-radius: 10px; padding: 8px 6px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; text-align: center; }
+    .man-slot-btn.sel { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
+    .man-preview-pill { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; margin-top: 6px; }
+    .man-stu-list { max-height: 210px; overflow-y: auto; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 6px; background: #f8fafc; margin-bottom: 8px; }
+    .man-stu-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; border-bottom: 1px solid #f1f5f9; }
+    .man-stu-row:hover { background: #e0e7ff; }
+    .man-stu-row input[type="checkbox"] { width: 17px; height: 17px; flex-shrink: 0; accent-color: #1e3a8a; }
+    .man-chk-card { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px; margin-bottom: 8px; cursor: pointer; font-size: 12.5px; color: #1e293b; }
+    .man-chk-card input[type="checkbox"] { width: 17px; height: 17px; margin-top: 2px; flex-shrink: 0; accent-color: #1e3a8a; }
+    .man-log-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 10px; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .btn-man-del { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 8px; padding: 5px 9px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
   </style>
 </head>
 
@@ -1077,7 +1093,10 @@
 <option value="ALL">ទាំងអស់ (All Generations)</option>
 </select>
         </div>
-        <button class="btn-add" onclick="openAddModal()">➕ បន្ថែមសិស្ស</button>
+        <div class="top-act-btns">
+          <button type="button" class="btn-manual" onclick="openManualAttModal(null)">🕒 ស្កេនដៃ</button>
+          <button class="btn-add" onclick="openAddModal()">➕ បន្ថែមសិស្ស</button>
+        </div>
       </div>
       <div class="controls">
         <div>
@@ -1191,6 +1210,84 @@
         💡 ពេលចុច <b>«✅ អនុម័ត &amp; កត់ (P)»</b> ប្រព័ន្ធនឹងកត់ <b>P</b> ចូលតារាងវត្តមានដោយស្វ័យប្រវត្តិ (លើកលែងថ្ងៃឈប់) និងផ្ញើ Telegram បញ្ជាក់ជូនអាណាព្យាបាលភ្លាមៗ!
       </div>
       <div id="leaveModalList"><div class="empty">កំពុងទាញសំណើសុំច្បាប់...</div></div>
+    </div>
+  </div>
+  <div id="manualAttModal" class="modal-bg hidden">
+    <div class="modal-card" style="max-width:540px">
+      <div class="modal-head">
+        <h3>🕒 បញ្ចូលម៉ោងស្កេនដោយដៃ (Manual Check-In/Out)</h3>
+        <button class="btn-close" onclick="closeModals()">✕</button>
+      </div>
+      <div class="modal-tabs" style="margin-bottom:10px">
+        <button type="button" id="manTabAdd" class="modal-tab active" onclick="switchManualTab('add')">✍️ បញ្ចូលស្កេនដៃ</button>
+        <button type="button" id="manTabHist" class="modal-tab" onclick="switchManualTab('hist')">📋 ប្រវត្តិស្កេនដៃ (<span id="manHistCnt">0</span>)</button>
+      </div>
+      <div id="manPaneAdd">
+        <div class="modal-tabs" style="margin-bottom:10px;background:#eff6ff">
+          <button type="button" id="manModeSingle" class="modal-tab active" onclick="setManualMode('single')">👤 សិស្ស ១ នាក់</button>
+          <button type="button" id="manModeBatch" class="modal-tab" onclick="setManualMode('batch')">👥 ច្រើននាក់ / ទាំងក្រុម</button>
+        </div>
+        <div id="manSingleBox" class="field">
+          <label>👤 ជ្រើសរើសសិស្ស *</label>
+          <input id="manSingleSearch" type="text" placeholder="🔍 វាយឈ្មោះ ឬ ID ដើម្បីស្វែងរក..." oninput="renderManualStudentPicker()" style="margin-bottom:6px">
+          <select id="manSingleSel"></select>
+        </div>
+        <div id="manBatchBox" class="field hidden">
+          <label>👥 ជ្រើសរើសសិស្សច្រើននាក់ (ករណីម៉ាស៊ីនដាច់ភ្លើង / អត់ស្កេន)</label>
+          <input id="manBatchSearch" type="text" placeholder="🔍 ស្វែងរកឈ្មោះសិស្ស..." oninput="renderManualStudentPicker()" style="margin-bottom:6px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+            <button type="button" class="btn-sm" style="background:#dbeafe;color:#1e40af;border:1px solid #93c5fd" onclick="selectManualBatchPreset('noscan')">☑️ ជ្រើសអ្នកមិនទាន់ស្កេន (<span id="manNoScanCnt">0</span>)</button>
+            <button type="button" class="btn-sm" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1" onclick="selectManualBatchPreset('all')">☑️ ទាំងអស់</button>
+            <button type="button" class="btn-sm" style="background:#f1f5f9;color:#334155;border:1px solid #cbd5e1" onclick="selectManualBatchPreset('none')">☐ ដកទាំងអស់</button>
+          </div>
+          <div id="manBatchList" class="man-stu-list"></div>
+          <div id="manBatchCountLbl" style="font-size:12px;font-weight:700;color:#1e3a8a">បានជ្រើស៖ 0 នាក់</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+          <div>
+            <label>📅 កាលបរិច្ឆេទ *</label>
+            <input id="manDate" type="date" onchange="onManualDateChange()">
+          </div>
+          <div>
+            <label>🕒 ម៉ោងស្កេនជាក់ស្ដែង *</label>
+            <input id="manTime" type="time" value="07:25" oninput="updateManualTimePreview()">
+          </div>
+        </div>
+        <label>⏰ ប្រភេទវេនស្កេន (ចុចដើម្បីដាក់ម៉ោងអូតូ)</label>
+        <div class="man-slot-grid">
+          <button type="button" id="manSlot_AM_IN" class="man-slot-btn sel" onclick="pickManualSlot('AM_IN',true)">🌅 ចូលព្រឹក (AM In)</button>
+          <button type="button" id="manSlot_AM_OUT" class="man-slot-btn" onclick="pickManualSlot('AM_OUT',true)">🌞 ចេញព្រឹក (AM Out)</button>
+          <button type="button" id="manSlot_PM_IN" class="man-slot-btn" onclick="pickManualSlot('PM_IN',true)">🌇 ចូលរសៀល (PM In)</button>
+          <button type="button" id="manSlot_PM_OUT" class="man-slot-btn" onclick="pickManualSlot('PM_OUT',true)">🌆 ចេញរសៀល (PM Out)</button>
+        </div>
+        <div id="manTimePreview" style="margin-bottom:10px"></div>
+        <div class="field">
+          <label>📝 មូលហេតុ (ស្រេចចិត្ត)</label>
+          <div class="chips" style="margin-bottom:6px">
+            <span class="chip" onclick="setManualReason('ម៉ាស៊ីនដាច់ភ្លើង')">🔋 ម៉ាស៊ីនដាច់ភ្លើង</span>
+            <span class="chip" onclick="setManualReason('ស្កេនមិនចូល')">👆 ស្កេនមិនចូល</span>
+            <span class="chip" onclick="setManualReason('សិស្សភ្លេចស្កេន')">😅 សិស្សភ្លេចស្កេន</span>
+            <span class="chip" onclick="setManualReason('មានភារកិច្ចសាលា')">🏫 ភារកិច្ចសាលា</span>
+          </div>
+          <input id="manReason" type="text" placeholder="ឧ. ម៉ាស៊ីនដាច់ភ្លើង ឬ សិស្សភ្លេចស្កេន...">
+        </div>
+        <label id="manSyncClsWrap" class="man-chk-card">
+          <input id="manChkSyncCls" type="checkbox" checked>
+          <span><b>✅ កត់ចូលវត្តមានក្នុងថ្នាក់ (✓ / L) ដោយស្វ័យប្រវត្តិ</b><br><span style="font-size:11.5px;color:#64748b">ធ្វើបច្ចុប្បន្នភាពព្រមគ្នាទាំងតារាងគ្រូ, Salabalath, SDF3 និង Module 5</span></span>
+        </label>
+        <label class="man-chk-card">
+          <input id="manChkTelegram" type="checkbox" checked>
+          <span><b>📨 ផ្ញើសារជូនដំណឹង Telegram ទៅអាណាព្យាបាល</b><br><span style="font-size:11.5px;color:#64748b">ធីក = ផ្ញើសារ Telegram ភ្លាមៗ • ដកធីក = កត់តែក្នុង Database (មិនផ្ញើ Telegram ទេ)</span></span>
+        </label>
+        <button type="button" id="btnSubmitManualAtt" class="btn-primary" onclick="submitManualAttendance()">💾 រក្សាទុកការស្កេនដោយដៃ</button>
+      </div>
+      <div id="manPaneHist" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <div style="font-size:12.5px;color:#475569">📅 កំណត់ត្រាស្កេនដៃថ្ងៃ <b id="manHistDateLbl">-</b></div>
+          <button type="button" class="btn-sm" style="background:#e2e8f0;color:#1e293b;border:none" onclick="loadManualHistory()">🔄 ទាញថ្មី</button>
+        </div>
+        <div id="manHistList"><div class="empty">⏳ កំពុងទាញប្រវត្តិស្កេនដៃ...</div></div>
+      </div>
     </div>
   </div>
   <script>
@@ -1636,7 +1733,10 @@ html += '<div class="' + cardCls + '" id="card-' + idx + '">' +
 '<div class="stu-meta">ID: ' + esc(s.id) + ' • ក្រុម ' + esc(s.group) + (s.gen ? ' • ជំនាន់ ' + esc(s.gen) : '') + '</div>' +
 scanPill + savedPill +
 '</div>' +
+'<div class="stu-head-btns">' +
+'<button type="button" class="btn-manual-mini" onclick="openManualAttModal(' + idx + ')">🕒 ស្កេនដៃ</button>' +
 '<button class="btn-manage" onclick="openManageModal(' + idx + ')">⚙️ ដក/ប្តូរ</button>' +
+'</div>' +
 '</div>' +
 '<div class="status-row">' +
 '<button class="st-btn ' + (s.teacherStatus === "✓" ? "active-ok" : "") + '" onclick="pickStatus(' + idx + ',\'✓\')">✓ វត្តមាន</button>' +
@@ -1899,6 +1999,7 @@ function closeModals() {
 document.getElementById("addModal").classList.add("hidden");
 document.getElementById("manageModal").classList.add("hidden");
 var lm = document.getElementById("leaveModal"); if (lm) lm.classList.add("hidden");
+var mm = document.getElementById("manualAttModal"); if (mm) mm.classList.add("hidden");
 }
 function getMyConcreteGroups(u) {
   if (!u) return ["A", "B", "C"];
@@ -2195,6 +2296,300 @@ function reviewLeaveRequest(reqId, decision) {
     decision: decision,
     note: note
   });
+}
+
+// ================= MANUAL CHECK-IN / CHECK-OUT (v31) =================
+const MAN_UI = {
+  tab: "add",
+  mode: "single",
+  slot: "AM_IN",
+  selectedSet: {},
+  sessionCfg: {
+    AM_IN:  { start: 360, end: 510, target: 450, threshold: 460 },
+    AM_OUT: { start: 630, end: 690, target: 660, threshold: 650 },
+    PM_IN:  { start: 690, end: 780, target: 720, threshold: 730 },
+    PM_OUT: { start: 900, end: 990, target: 930, threshold: 920 }
+  },
+  histItems: []
+};
+
+function openManualAttModal(studentIdx) {
+  const curDate = (document.getElementById("attDate") && document.getElementById("attDate").value) || khNowInfo().todayStr;
+  document.getElementById("manDate").value = curDate;
+  document.getElementById("manReason").value = "";
+  const sSrch = document.getElementById("manSingleSearch"); if (sSrch) sSrch.value = "";
+  const bSrch = document.getElementById("manBatchSearch"); if (bSrch) bSrch.value = "";
+
+  const isSingleCard = (studentIdx !== null && studentIdx !== undefined && studentRows[studentIdx]);
+  MAN_UI.selectedSet = {};
+  if (isSingleCard) {
+    MAN_UI.mode = "single";
+    MAN_UI.selectedSet[studentRows[studentIdx].id] = true;
+  } else {
+    MAN_UI.mode = "batch";
+    studentRows.forEach(function (s) {
+      if (!s.scanTime) MAN_UI.selectedSet[s.id] = true;
+    });
+  }
+
+  const defSlot = currentSession === "PM" ? "PM_IN" : "AM_IN";
+  pickManualSlot(defSlot, true);
+  setManualMode(MAN_UI.mode);
+  renderManualStudentPicker(isSingleCard ? studentRows[studentIdx].id : "");
+  onManualDateChange();
+  switchManualTab("add");
+  document.getElementById("manualAttModal").classList.remove("hidden");
+  loadManualHistory();
+}
+
+function switchManualTab(tab) {
+  MAN_UI.tab = tab;
+  document.getElementById("manTabAdd").classList.toggle("active", tab === "add");
+  document.getElementById("manTabHist").classList.toggle("active", tab === "hist");
+  document.getElementById("manPaneAdd").classList.toggle("hidden", tab !== "add");
+  document.getElementById("manPaneHist").classList.toggle("hidden", tab !== "hist");
+  if (tab === "hist") loadManualHistory();
+}
+
+function setManualMode(mode) {
+  MAN_UI.mode = mode === "batch" ? "batch" : "single";
+  document.getElementById("manModeSingle").classList.toggle("active", MAN_UI.mode === "single");
+  document.getElementById("manModeBatch").classList.toggle("active", MAN_UI.mode === "batch");
+  document.getElementById("manSingleBox").classList.toggle("hidden", MAN_UI.mode !== "single");
+  document.getElementById("manBatchBox").classList.toggle("hidden", MAN_UI.mode !== "batch");
+  renderManualStudentPicker();
+}
+
+function renderManualStudentPicker(forceSid) {
+  const rows = studentRows || [];
+  const noScanCnt = rows.filter(function (s) { return !s.scanTime; }).length;
+  const nsEl = document.getElementById("manNoScanCnt");
+  if (nsEl) nsEl.textContent = String(noScanCnt);
+
+  if (MAN_UI.mode === "single") {
+    const q = String((document.getElementById("manSingleSearch") || {}).value || "").trim().toLowerCase();
+    const sel = document.getElementById("manSingleSel");
+    if (!sel) return;
+    const prev = forceSid || sel.value;
+    const matched = rows.filter(function (s) {
+      if (!q) return true;
+      return (s.id + " " + s.fullName + " " + s.group + " " + (s.gen || "")).toLowerCase().indexOf(q) !== -1;
+    });
+    sel.innerHTML = matched.length
+      ? matched.map(function (s) {
+          const stTag = s.scanTime ? (" [ស្កេន " + s.scanTime.slice(0, 5) + "]") : " [គ្មានស្កេន]";
+          return '<option value="' + esc(s.id) + '">' + esc(s.fullName + " (" + s.id + ") • ក្រុម " + s.group + stTag) + '</option>';
+        }).join("")
+      : '<option value="">រកមិនឃើញសិស្សទេ</option>';
+    if (prev && matched.some(function (s) { return s.id === prev; })) sel.value = prev;
+  } else {
+    const q = String((document.getElementById("manBatchSearch") || {}).value || "").trim().toLowerCase();
+    const box = document.getElementById("manBatchList");
+    if (!box) return;
+    const matched = rows.filter(function (s) {
+      if (!q) return true;
+      return (s.id + " " + s.fullName + " " + s.group + " " + (s.gen || "")).toLowerCase().indexOf(q) !== -1;
+    });
+    box.innerHTML = matched.length
+      ? matched.map(function (s) {
+          const chk = MAN_UI.selectedSet[s.id] ? "checked" : "";
+          const badge = s.scanTime
+            ? '<span style="font-size:11px;color:#15803d;font-weight:700">🟢 ' + esc(s.scanTime.slice(0, 5)) + '</span>'
+            : '<span style="font-size:11px;color:#b45309;font-weight:700">⚪ គ្មានស្កេន</span>';
+          return '<label class="man-stu-row">' +
+            '<input type="checkbox" ' + chk + ' onchange="toggleManualBatchStu(\'' + esc(s.id) + '\',this.checked)">' +
+            '<span style="flex:1;min-width:0"><b>' + esc(s.fullName) + '</b> <span style="font-size:11.5px;color:#64748b">(' + esc(s.id) + ' • ក្រុម ' + esc(s.group) + ')</span></span>' +
+            badge +
+          '</label>';
+        }).join("")
+      : '<div class="empty" style="padding:14px">រកមិនឃើញសិស្សទេ។</div>';
+    updateManualBatchCount();
+  }
+}
+
+function toggleManualBatchStu(sid, checked) {
+  if (checked) MAN_UI.selectedSet[sid] = true;
+  else delete MAN_UI.selectedSet[sid];
+  updateManualBatchCount();
+}
+
+function selectManualBatchPreset(kind) {
+  MAN_UI.selectedSet = {};
+  if (kind === "all") {
+    (studentRows || []).forEach(function (s) { MAN_UI.selectedSet[s.id] = true; });
+  } else if (kind === "noscan") {
+    (studentRows || []).forEach(function (s) { if (!s.scanTime) MAN_UI.selectedSet[s.id] = true; });
+  }
+  renderManualStudentPicker();
+}
+
+function updateManualBatchCount() {
+  const cnt = Object.keys(MAN_UI.selectedSet).filter(function (k) { return MAN_UI.selectedSet[k]; }).length;
+  const el = document.getElementById("manBatchCountLbl");
+  if (el) el.textContent = "បានជ្រើស៖ " + cnt + " នាក់";
+}
+
+function pickManualSlot(slot, setDefaultTime) {
+  MAN_UI.slot = slot;
+  ["AM_IN", "AM_OUT", "PM_IN", "PM_OUT"].forEach(function (k) {
+    const b = document.getElementById("manSlot_" + k);
+    if (b) b.classList.toggle("sel", k === slot);
+  });
+  const syncWrap = document.getElementById("manSyncClsWrap");
+  if (syncWrap) syncWrap.classList.toggle("hidden", slot !== "AM_IN" && slot !== "PM_IN");
+  if (setDefaultTime) {
+    const defTimes = { AM_IN: "07:25", AM_OUT: "11:00", PM_IN: "12:00", PM_OUT: "15:30" };
+    const tEl = document.getElementById("manTime");
+    if (tEl) tEl.value = defTimes[slot] || "07:25";
+  }
+  updateManualTimePreview();
+}
+
+function updateManualTimePreview() {
+  const el = document.getElementById("manTimePreview");
+  const tVal = String((document.getElementById("manTime") || {}).value || "").trim();
+  if (!el || !tVal) return;
+  const parts = tVal.split(":");
+  if (parts.length < 2) return;
+  const mins = parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+  const cfg = MAN_UI.sessionCfg[MAN_UI.slot] || { target: 450, threshold: 460 };
+  let cls = "background:#dcfce7;color:#166534";
+  let txt = "";
+  if (MAN_UI.slot === "AM_IN" || MAN_UI.slot === "PM_IN") {
+    const isLate = mins > cfg.threshold;
+    if (isLate) {
+      cls = "background:#fef3c7;color:#92400e";
+      txt = "🟡 ចូលរៀនយឺត (" + Math.max(mins - cfg.target, 1) + " នាទី) → កត់ L";
+    } else {
+      txt = "🟢 ចូលរៀនទាន់ម៉ោង → កត់ ✓";
+    }
+  } else {
+    const isEarly = mins < cfg.threshold;
+    if (isEarly) {
+      cls = "background:#fef3c7;color:#92400e";
+      txt = "⚠️ ចេញមុនម៉ោង (" + Math.max(cfg.target - mins, 1) + " នាទី)";
+    } else {
+      txt = "✅ ចេញពីរៀនធម្មតា (Check-Out)";
+    }
+  }
+  el.innerHTML = '<span class="man-preview-pill" style="' + cls + '">' + txt + '</span>';
+}
+
+function onManualDateChange() {
+  const d = String((document.getElementById("manDate") || {}).value || "").trim();
+  const isToday = d === khNowInfo().todayStr;
+  const tgChk = document.getElementById("manChkTelegram");
+  if (tgChk) tgChk.checked = isToday && MAN_UI.mode === "single";
+  const lbl = document.getElementById("manHistDateLbl");
+  if (lbl) lbl.textContent = d || "-";
+}
+
+function setManualReason(txt) {
+  const inp = document.getElementById("manReason");
+  if (inp) inp.value = txt;
+}
+
+function loadManualHistory() {
+  const d = String((document.getElementById("manDate") || {}).value || (document.getElementById("attDate") || {}).value || khNowInfo().todayStr).trim();
+  const lbl = document.getElementById("manHistDateLbl");
+  if (lbl) lbl.textContent = d;
+  const box = document.getElementById("manHistList");
+  if (box && MAN_UI.tab === "hist") box.innerHTML = '<div class="empty">⏳ កំពុងទាញប្រវត្តិស្កេនដៃ...</div>';
+
+  google.script.run.withSuccessHandler(function (res) {
+    if (!res || !res.ok) return;
+    if (res.sessionCfg) MAN_UI.sessionCfg = res.sessionCfg;
+    MAN_UI.histItems = res.items || [];
+    const cnt = document.getElementById("manHistCnt");
+    if (cnt) cnt.textContent = String(MAN_UI.histItems.length);
+    updateManualTimePreview();
+    renderManualHistoryList();
+  }).withFailureHandler(function () {}).apiGetManualAttendanceLogs(getSelectedAttGroup(), authState.pin, d);
+}
+
+function renderManualHistoryList() {
+  const box = document.getElementById("manHistList");
+  if (!box) return;
+  if (!MAN_UI.histItems.length) {
+    box.innerHTML = '<div class="empty">មិនទាន់មានកំណត់ត្រាស្កេនដោយដៃក្នុងថ្ងៃនេះទេ។</div>';
+    return;
+  }
+  box.innerHTML = MAN_UI.histItems.map(function (it) {
+    return '<div class="man-log-item">' +
+      '<div style="flex:1;min-width:0">' +
+        '<div style="font-weight:700;font-size:13.5px;color:#0f172a">👤 ' + esc(it.studentName) + ' <span style="font-size:11.5px;color:#64748b">(' + esc(it.studentId) + ')</span></div>' +
+        '<div style="font-size:12px;color:#1e40af;margin-top:2px">🕒 <b>' + esc(it.time) + '</b> • ' + esc(it.punchState) + ' • ក្រុម ' + esc(it.group) + '</div>' +
+        (it.note ? '<div style="font-size:11.5px;color:#64748b;margin-top:2px">' + esc(it.note) + '</div>' : '') +
+      '</div>' +
+      '<button type="button" class="btn-man-del" onclick="deleteManualEntry(\'' + esc(it.transId) + '\')">🗑️ លុប</button>' +
+    '</div>';
+  }).join("");
+}
+
+function submitManualAttendance() {
+  let studentIds = [];
+  if (MAN_UI.mode === "single") {
+    const sid = String((document.getElementById("manSingleSel") || {}).value || "").trim();
+    if (sid) studentIds = [sid];
+  } else {
+    studentIds = Object.keys(MAN_UI.selectedSet).filter(function (k) { return MAN_UI.selectedSet[k]; });
+  }
+  if (!studentIds.length) {
+    showToast("⚠️ សូមជ្រើសរើសសិស្សយ៉ាងតិច ១ នាក់ជាមុនសិន!", 3500);
+    return;
+  }
+  const dateStr = String((document.getElementById("manDate") || {}).value || "").trim();
+  const timeStr = String((document.getElementById("manTime") || {}).value || "").trim();
+  if (!dateStr || !timeStr) {
+    showToast("⚠️ សូមជ្រើសរើសកាលបរិច្ឆេទ និងម៉ោងស្កេន!", 3500);
+    return;
+  }
+  const reason = String((document.getElementById("manReason") || {}).value || "").trim();
+  const sendTelegram = !!(document.getElementById("manChkTelegram") && document.getElementById("manChkTelegram").checked);
+  const syncClassroom = !!(document.getElementById("manChkSyncCls") && document.getElementById("manChkSyncCls").checked);
+
+  if (sendTelegram && studentIds.length > 1) {
+    if (!confirm("📨 អ្នកបានធីកផ្ញើសារ Telegram ទៅអាណាព្យាបាលសម្រាប់សិស្សចំនួន " + studentIds.length + " នាក់! បញ្ជាក់ការផ្ញើ?")) return;
+  }
+
+  const btn = document.getElementById("btnSubmitManualAtt");
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ កំពុងរក្សាទុកស្កេនដៃ (" + studentIds.length + " នាក់)..."; }
+
+  google.script.run.withSuccessHandler(function (res) {
+    if (btn) { btn.disabled = false; btn.textContent = "💾 រក្សាទុកការស្កេនដោយដៃ"; }
+    if (!res || !res.ok) {
+      showToast((res && res.message) || "❌ មិនអាចរក្សាទុកបានទេ!", 4500);
+      return;
+    }
+    showToast(res.message, 5000);
+    closeModals();
+    const curAttD = (document.getElementById("attDate") || {}).value;
+    if (curAttD === dateStr) loadAttendance();
+  }).withFailureHandler(function (e) {
+    if (btn) { btn.disabled = false; btn.textContent = "💾 រក្សាទុកការស្កេនដោយដៃ"; }
+    showErr(e);
+  }).apiAddManualAttendance({
+    groupCode: getSelectedAttGroup(),
+    pin: authState.pin,
+    studentIds: studentIds,
+    dateStr: dateStr,
+    slotType: MAN_UI.slot,
+    timeStr: timeStr,
+    reason: reason,
+    sendTelegram: sendTelegram,
+    syncClassroom: syncClassroom
+  });
+}
+
+function deleteManualEntry(transId) {
+  if (!confirm("🗑️ តើអ្នកចង់លុបកំណត់ត្រាស្កេនដោយដៃនេះមែនទេ?")) return;
+  google.script.run.withSuccessHandler(function (res) {
+    showToast((res && res.message) || "🗑️ បានលុបរួចរាល់!", 4000);
+    if (res && res.ok) {
+      loadManualHistory();
+      loadAttendance();
+    }
+  }).withFailureHandler(showErr).apiDeleteManualAttendance(getSelectedAttGroup(), authState.pin, transId);
 }
 
   </script>
